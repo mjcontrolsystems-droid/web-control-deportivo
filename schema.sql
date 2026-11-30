@@ -118,6 +118,9 @@ ALTER TABLE partidos ADD COLUMN IF NOT EXISTS fase TEXT NOT NULL DEFAULT 'grupos
 ALTER TABLE partidos ADD COLUMN IF NOT EXISTS torneo_id INTEGER REFERENCES torneos(id) ON DELETE CASCADE;
 ALTER TABLE partidos ADD COLUMN IF NOT EXISTS arbitro TEXT NOT NULL DEFAULT '';
 ALTER TABLE partidos ADD COLUMN IF NOT EXISTS observaciones TEXT NOT NULL DEFAULT '';
+-- Nombre propio de un encuentro de fase final, p. ej. "Partido A (5.º vs 8.º)" en los
+-- partidos de ubicación (fase 'ubicacion'). Vacío = se muestra el nombre de la fase.
+ALTER TABLE partidos ADD COLUMN IF NOT EXISTS etiqueta TEXT NOT NULL DEFAULT '';
 -- Cronómetro del partido (ficha de eventos): 'detenido' | 'corriendo' | 'pausado' | 'finalizado'.
 -- cronometro_inicio es el momento (con huso horario) en que arrancó el tramo actual, solo
 -- mientras está 'corriendo' (NULL en cualquier otro estado); cronometro_segundos son los

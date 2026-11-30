@@ -101,7 +101,7 @@
             <div class="col">
                 <div class="partido-card h-100 <?= $clicable ? 'fila-clicable' : '' ?>" <?= $clicable ? 'data-href="' . e(url_copa('partido.php?id=' . $p['id'])) . '"' : '' ?>>
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="badge-jornada">Jornada <?= $p['jornada'] ?></span>
+                        <span class="badge-jornada"><?= partido_nombre_fase($p) !== '' ? e(partido_nombre_fase($p)) : 'Jornada ' . (int) $p['jornada'] ?></span>
                         <span class="small text-muted"><?= formatear_fecha_larga($p['fecha']) ?></span>
                     </div>
                     <div class="d-flex align-items-center justify-content-between">

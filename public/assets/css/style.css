@@ -3094,3 +3094,15 @@ form[data-planilla].con-cambios .planilla-guardar { background: #fff8e6; border-
     .cal-agenda-acciones { grid-column: 3; grid-row: 1; flex-direction: column; gap: .25rem; }
     .cal-agenda-acciones .btn { padding: .15rem .4rem; }
 }
+
+/* Nombre propio de un encuentro de fase final ("Semifinal", "Partido A (5.º vs 8.º)"). */
+.partido-etiqueta {
+    display: inline-block;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    color: var(--color-primario-oscuro);
+    background: rgba(var(--color-primario-rgb), .1);
+    border-radius: 999px;
+    padding: .15rem .6rem;
+}

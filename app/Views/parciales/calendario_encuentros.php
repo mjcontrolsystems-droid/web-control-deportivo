@@ -49,8 +49,8 @@ $infoPartido = function (array $p) use ($equiposPorId): array {
         'marcador' => $jugado || $enVivo ? (int) ($p['marcador_local'] ?? 0) . ' - ' . (int) ($p['marcador_visitante'] ?? 0) : '',
         'urlFicha' => url('admin/partido_eventos.php?partido_id=' . (int) $p['id']),
         'urlEditar' => url('admin/partidos.php?accion=editar&id=' . (int) $p['id']),
-        'etapa' => ($p['fase'] ?? 'grupos') !== 'grupos' && isset(FASES_LABEL[$p['fase']])
-            ? FASES_LABEL[$p['fase']]
+        'etapa' => partido_nombre_fase($p) !== ''
+            ? partido_nombre_fase($p)
             : ((int) ($p['jornada'] ?? 0) > 0 ? 'Jornada ' . (int) $p['jornada'] : ''),
     ];
 };

@@ -18,7 +18,54 @@ const FASES_LABEL = [
     'semifinal' => 'Semifinal',
     'tercer_lugar' => 'Tercer lugar',
     'final' => 'Final',
+    'ubicacion' => 'Partidos de ubicación',
 ];
+
+/**
+ * "Partidos de ubicación": encuentros para definir puestos fuera del cuadro principal
+ * (p. ej. del 5.º al 8.º lugar). Cuentan para goleadores, tarjetas y multas, pero NO
+ * para la tabla de posiciones (solo suma 'grupos'), ni para el cuadro de eliminación
+ * ni el podio (esos se guían por FASES_PLAYOFF_CATALOGO, donde esta fase no está).
+ * Cada partido lleva su propio nombre en `etiqueta` ("Partido A (5.º vs 8.º)").
+ */
+const FASE_UBICACION = 'ubicacion';
+
+/**
+ * Fases que se muestran/permiten en una copa: las del cuadro más "Partidos de ubicación".
+ * En el panel se ofrece siempre que la copa tenga fase final; en la página pública solo
+ * si ya hay alguno programado. Una liga sin eliminación no tiene ninguna.
+ */
+function fases_con_ubicacion(array $fasesEnJuego, array $partidos, bool $aunqueNoHaya): array
+{
+    if ($fasesEnJuego === []) {
+        return [];
+    }
+    $hay = false;
+    foreach ($partidos as $p) {
+        if (($p['fase'] ?? '') === FASE_UBICACION) {
+            $hay = true;
+            break;
+        }
+    }
+    if ($hay || $aunqueNoHaya) {
+        $fasesEnJuego[] = FASE_UBICACION;
+    }
+    return $fasesEnJuego;
+}
+
+/**
+ * Nombre que se muestra para la etapa de un encuentro: el que le puso el organizador
+ * (etiqueta) o el de su fase. Vacío para la temporada regular.
+ */
+function partido_nombre_fase(array $p): string
+{
+    $fase = (string) ($p['fase'] ?? 'grupos');
+    if ($fase === 'grupos') {
+        return '';
+    }
+    $etiqueta = trim((string) ($p['etiqueta'] ?? ''));
+    return $etiqueta !== '' ? $etiqueta : (FASES_LABEL[$fase] ?? $fase);
+}
 
 /**
  * Calcula la tabla de posiciones a partir de los equipos y los partidos jugados de fase de grupos.

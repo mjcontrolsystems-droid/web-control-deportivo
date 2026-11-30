@@ -400,7 +400,7 @@ function reporte_resultados(array $f, array $d): array
         $jugados += $jugado ? 1 : 0;
         $filas[] = [
             (int) ($p['jornada'] ?? 0),
-            (string) (FASES_LABEL[$p['fase'] ?? 'grupos'] ?? ''),
+            (string) (partido_nombre_fase($p) ?: (FASES_LABEL['grupos'] ?? '')),
             (string) $p['fecha'],
             (string) ($p['hora'] ?? ''),
             (string) ($p['cancha'] ?? ''),

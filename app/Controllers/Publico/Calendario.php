@@ -16,7 +16,7 @@ $jornadas = partidos_por_jornada($partidos);
 $esLiga = torneo_es_liga($torneo);
 // Las fases que se están jugando: si al armar el cuadro se eligió otro tamaño (8 → cuartos),
 // esa ronda también aparece aunque no estuviera en la configuración de la copa.
-$fasesTorneo = eliminacion_fases_en_juego($torneo, $partidos);
+$fasesTorneo = fases_con_ubicacion(eliminacion_fases_en_juego($torneo, $partidos), $partidos, false);
 $playoffsPorFase = partidos_playoffs_por_fase($partidos, $fasesTorneo);
 $fasesValidas = array_merge(['grupos'], $fasesTorneo);
 

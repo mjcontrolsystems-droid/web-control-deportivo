@@ -47,7 +47,7 @@
                 <div class="card-suave p-5 text-center mx-auto" style="max-width:480px;">
                     <i class="bi bi-trophy display-5 d-block mb-3" style="color:var(--color-acento);"></i>
                     <h5 class="mb-2"><?= e(FASES_LABEL[$faseSeleccionada]) ?></h5>
-                    <p class="text-muted mb-0">Todavía no se ha definido el cuadro de <?= mb_strtolower(e(FASES_LABEL[$faseSeleccionada])) ?>. Vuelve pronto para ver los enfrentamientos.</p>
+                    <p class="text-muted mb-0">Todavía no se han definido los encuentros de <?= mb_strtolower(e(FASES_LABEL[$faseSeleccionada])) ?>. Vuelve pronto para ver los enfrentamientos.</p>
                 </div>
             <?php else: ?>
                 <div class="row row-cols-1 row-cols-lg-2 g-3">

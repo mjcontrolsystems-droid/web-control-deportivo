@@ -57,7 +57,8 @@ $errores = [];
 $esLiga = torneo_es_liga($torneo);
 // Las fases que se están jugando: si al armar el cuadro se eligió otro tamaño (8 → cuartos),
 // esa ronda también aparece aunque no estuviera en la configuración de la copa.
-$fasesTorneo = eliminacion_fases_en_juego($torneo, $partidos);
+// Más "Partidos de ubicación" (5.º al 8.º, etc.), que no tocan la tabla ni el cuadro.
+$fasesTorneo = fases_con_ubicacion(eliminacion_fases_en_juego($torneo, $partidos), $partidos, !$esLiga);
 $fasesValidas = array_merge(['grupos'], $fasesTorneo);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -812,6 +813,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'fase' => $fase,
                 'arbitro' => trim((string) ($_POST['arbitro'] ?? '')),
                 'observaciones' => trim((string) ($_POST['observaciones'] ?? '')),
+                // Nombre propio del encuentro (solo fuera de la temporada regular).
+                'etiqueta' => $fase === 'grupos' ? '' : mb_substr(trim((string) ($_POST['etiqueta'] ?? '')), 0, 60),
                 'por_default' => $porDefault !== '',
             ];
 

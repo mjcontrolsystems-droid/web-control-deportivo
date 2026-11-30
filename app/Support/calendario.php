@@ -2457,7 +2457,10 @@ function calendario_mes_cuadricula(string $mes, array $partidos, string $hoy): a
         if ($delMes) {
             $totalMes += count($lista);
         }
-        $jornadas = array_values(array_unique(array_map(fn($p) => (int) ($p['jornada'] ?? 0), $lista)));
+        // La etiqueta "J13" es solo de la temporada regular: en semis, final o ubicación
+        // el número de jornada no le dice nada a nadie.
+        $regulares = array_filter($lista, fn($p) => ($p['fase'] ?? 'grupos') === 'grupos');
+        $jornadas = array_values(array_unique(array_map(fn($p) => (int) ($p['jornada'] ?? 0), $regulares)));
         $jornadas = array_values(array_filter($jornadas, fn($j) => $j > 0));
         sort($jornadas);
         $semana[] = [

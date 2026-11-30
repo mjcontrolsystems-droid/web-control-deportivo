@@ -8,7 +8,7 @@ const TABLAS_SINGLETON = ['organizador'];
 
 const COLUMNAS_POR_TABLA = [
     'equipos' => ['id', 'torneo_id', 'nombre', 'ciudad', 'sede', 'entrenador', 'fundacion', 'color_primario', 'color_secundario', 'logo', 'descripcion', 'grupo', 'cabeza_serie', 'siglas'],
-    'partidos' => ['id', 'torneo_id', 'jornada', 'equipo_local', 'equipo_visitante', 'fecha', 'hora', 'cancha', 'estado', 'marcador_local', 'marcador_visitante', 'fase', 'arbitro', 'observaciones', 'por_default', 'cronometro_estado', 'cronometro_inicio', 'cronometro_segundos', 'cronometro_periodo', 'cronometro_extra_min', 'sets'],
+    'partidos' => ['id', 'torneo_id', 'jornada', 'equipo_local', 'equipo_visitante', 'fecha', 'hora', 'cancha', 'estado', 'marcador_local', 'marcador_visitante', 'fase', 'arbitro', 'observaciones', 'por_default', 'cronometro_estado', 'cronometro_inicio', 'cronometro_segundos', 'cronometro_periodo', 'cronometro_extra_min', 'sets', 'etiqueta'],
     'patrocinadores' => ['id', 'torneo_id', 'nombre', 'nivel', 'url', 'logo', 'orden'],
     'comentarios' => ['id', 'torneo_id', 'mensaje', 'fecha', 'leido'],
     'jugadores' => ['id', 'torneo_id', 'equipo_id', 'dorsal', 'nombre', 'activo', 'posicion', 'foto',
@@ -32,7 +32,7 @@ const COLUMNAS_ENTERAS_POR_TABLA = [
 // registro sin esa clave (un encuentro creado por el generador de calendario no sabe
 // nada de sets de voleibol) guarda cadena vacía en vez de un NULL que Postgres rechaza.
 const COLUMNAS_TEXTO_VACIO_POR_TABLA = [
-    'partidos' => ['sets'],
+    'partidos' => ['sets', 'etiqueta'],
     // Inscripción y carnet: la importación, la demo y el código viejo crean jugadores sin
     // estos datos. Estado vacío = inscrito (los jugadores de antes ya estaban jugando).
     'jugadores' => ['documento', 'fecha_nacimiento', 'inscripcion_estado', 'carnet_numero', 'carnet_token'],
@@ -591,6 +591,9 @@ function db_migrar_automatico(): void
             bloqueada_por INTEGER,
             creado_en TIMESTAMPTZ NOT NULL DEFAULT now()
         )");
+
+        // Nombre propio de un encuentro de fase final ("Partido A (5.º vs 8.º)").
+        $pdo->exec("ALTER TABLE partidos ADD COLUMN IF NOT EXISTS etiqueta TEXT NOT NULL DEFAULT ''");
 
         // Limpiezas de tarjetas (ver schema.sql).
         $pdo->exec("CREATE TABLE IF NOT EXISTS disciplina_cortes (

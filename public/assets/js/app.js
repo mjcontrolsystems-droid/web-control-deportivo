@@ -322,13 +322,16 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Formulario de encuentros: el campo "Jornada" solo aplica a la fase de grupos
+    // y el "Nombre del partido" solo a las fases finales (semifinal, ubicación, etc.).
     var selectFase = document.getElementById('selectFase');
     var grupoJornada = document.getElementById('grupoJornada');
+    var grupoEtiqueta = document.getElementById('grupoEtiqueta');
     if (selectFase && grupoJornada) {
         var actualizarVisibilidadJornada = function () {
             // Mismo motivo que en el formulario de copas: el campo de jornada tiene un
             // tope (max), y oculto con un valor fuera de rango bloquearía el guardado.
             mostrarBloque(grupoJornada, selectFase.value === 'grupos');
+            if (grupoEtiqueta) { mostrarBloque(grupoEtiqueta, selectFase.value !== 'grupos'); }
         };
         actualizarVisibilidadJornada();
         selectFase.addEventListener('change', actualizarVisibilidadJornada);

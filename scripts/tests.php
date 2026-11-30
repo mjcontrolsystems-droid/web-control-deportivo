@@ -894,6 +894,24 @@ check('vale la limpieza más reciente', disciplina_acumulacion_desde_eventos($ev
 check('clave de corte', disciplina_corte_clave([['equipo_id' => null, 'hasta_fecha' => '2026-10-24', 'modo' => 'todo']], 1, true), '2026-10-24 ~');
 
 // ---------------------------------------------------------------------------
+// Partidos de ubicación (5.º al 8.º, etc.)
+// ---------------------------------------------------------------------------
+$pUb = [
+    ['id' => 1, 'fase' => 'grupos', 'jornada' => 1, 'equipo_local' => 1, 'equipo_visitante' => 2, 'fecha' => '2026-11-01', 'hora' => '10:00', 'estado' => 'jugado', 'marcador_local' => 1, 'marcador_visitante' => 0],
+    ['id' => 2, 'fase' => 'ubicacion', 'etiqueta' => 'Partido A (5.º vs 8.º)', 'jornada' => 2, 'equipo_local' => 1, 'equipo_visitante' => 2, 'fecha' => '2026-12-05', 'hora' => '15:00', 'estado' => 'jugado', 'marcador_local' => 0, 'marcador_visitante' => 5],
+];
+check('ubicación se ofrece en el panel aunque no haya', fases_con_ubicacion(['semifinal', 'final'], [], true), ['semifinal', 'final', 'ubicacion']);
+check('en la página pública solo si ya hay alguno', fases_con_ubicacion(['semifinal', 'final'], [], false), ['semifinal', 'final']);
+check('público con partidos de ubicación', fases_con_ubicacion(['semifinal', 'final'], $pUb, false), ['semifinal', 'final', 'ubicacion']);
+check('liga sin fase final: nada', fases_con_ubicacion([], $pUb, true), []);
+check('nombre propio del partido', partido_nombre_fase($pUb[1]), 'Partido A (5.º vs 8.º)');
+check('sin nombre: el de la fase', partido_nombre_fase(['fase' => 'semifinal', 'etiqueta' => '']), 'Semifinal');
+check('temporada regular: vacío', partido_nombre_fase($pUb[0]), '');
+$tablaUb = calcular_tabla([['id' => 1, 'nombre' => 'A'], ['id' => 2, 'nombre' => 'B']], $pUb, ['puntos_victoria' => 3, 'puntos_empate' => 1, 'puntos_derrota' => 0]);
+$ptsUb = []; foreach ($tablaUb as $f) { $ptsUb[(int) ($f['equipo']['id'] ?? $f['id'] ?? 0)] = [(int) $f['pts'] ?? 0, (int) ($f['gf'] ?? 0)]; }
+check('el 0-5 de ubicación no suma a la tabla', $ptsUb[2][0] ?? null, 0);
+
+// ---------------------------------------------------------------------------
 echo "\n============================\n";
 printf("%d pruebas, %d fallos\n", $pruebas, $fallos);
 echo $fallos === 0 ? "TODAS LAS PRUEBAS PASARON\n" : "HAY FALLOS - revisar antes de desplegar\n";

@@ -401,7 +401,16 @@
                     <option value="<?= e($f) ?>" <?= $faseSeleccionada === $f ? 'selected' : '' ?>><?= e(FASES_LABEL[$f]) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <div class="form-text">Las fases de eliminación directa no cuentan para la tabla de posiciones.</div>
+                <div class="form-text">Las fases de eliminación directa no cuentan para la tabla de posiciones. <strong>Partidos de ubicación</strong> sirve para definir otros puestos (p. ej. del 5.º al 8.º) sin tocar el cuadro ni el podio.</div>
+            </div>
+            <?php // Nombre propio del encuentro: se ve en el calendario y en la página pública en
+                  // lugar del nombre de la fase. Solo aplica fuera de la temporada regular. ?>
+            <div class="col-md-6" id="grupoEtiqueta">
+                <label class="form-label small fw-semibold" for="campoEtiqueta">Nombre del partido <span class="text-muted fw-normal">(opcional)</span></label>
+                <input type="text" name="etiqueta" id="campoEtiqueta" class="form-control" maxlength="60"
+                       value="<?= e((string) ($partidoEditar['etiqueta'] ?? '')) ?>"
+                       placeholder="Ej.: Partido A (5.º vs 8.º) · Por el 5.º lugar">
+                <div class="form-text">Si lo dejas vacío se muestra el nombre de la fase.</div>
             </div>
             <?php endif; ?>
             <?php // La jornada ya no se escribe a mano: se deduce de la fecha del encuentro

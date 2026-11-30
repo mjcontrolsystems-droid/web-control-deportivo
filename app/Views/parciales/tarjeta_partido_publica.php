@@ -19,6 +19,9 @@ $clicable = true;
 ?>
 <div class="col">
     <div class="partido-card h-100 <?= $clicable ? 'fila-clicable' : '' ?>" <?= $clicable ? 'data-href="' . e(url_copa('partido.php?id=' . $p['id'])) . '"' : '' ?>>
+        <?php if (($nombreFase = partido_nombre_fase($p)) !== ''): ?>
+        <div class="partido-etiqueta mb-2"><i class="bi bi-trophy me-1"></i><?= e($nombreFase) ?></div>
+        <?php endif; ?>
         <div class="d-flex justify-content-between align-items-center mb-2">
             <span class="small text-muted"><i class="bi bi-calendar3 me-1"></i><?= formatear_fecha_larga($p['fecha']) ?> · <?= e($p['hora']) ?></span>
             <?php if ($jugado): ?>

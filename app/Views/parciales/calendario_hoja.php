@@ -43,7 +43,7 @@
         ?>
         <tr>
             <td><?= e(formatear_fecha_larga($p['fecha'])) ?></td>
-            <td><?= e($p['hora']) ?></td>
+            <td><?= e($p['hora']) ?><?php if (($p['fase'] ?? '') === FASE_UBICACION && trim((string) ($p['etiqueta'] ?? '')) !== ''): ?><div style="font-size:85%;font-weight:600;"><?= e($p['etiqueta']) ?></div><?php endif; ?></td>
             <td><?= e($local['nombre'] ?? '—') ?></td>
             <?php if ($conMarcadores): ?>
             <td style="text-align:center;">

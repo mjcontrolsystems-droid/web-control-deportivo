@@ -195,6 +195,9 @@ function admin_tarjeta_partido(array $p, array $equiposPorId, bool $destacado = 
     $txtFaltas = mb_strtolower(etiqueta_faltas_leves($deporteCopa));
 
     $jugado = $p['estado'] === 'jugado';
+    // Nombre propio del encuentro en fases finales ("Partido A (5.º vs 8.º)").
+    $nombreFase = partido_nombre_fase($p);
+    $etiquetaFase = $nombreFase !== '' ? '<span class="partido-etiqueta d-block mb-1"><i class="bi bi-trophy me-1"></i>' . e($nombreFase) . '</span>' : '';
     $fecha = e(formatear_fecha_larga($p['fecha']));
     $hora = e($p['hora']);
     $cancha = e($p['cancha']);
@@ -284,7 +287,7 @@ HTML;
 <div class="col" id="partido-{$id}">
     <div class="card-suave p-3{$claseDestacada}">
         <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="small text-muted">{$fecha} · {$hora}</span>
+            <span class="small text-muted">{$etiquetaFase}{$fecha} · {$hora}</span>
             <div class="d-flex align-items-center gap-2">
                 {$toggleJugado}
                 {$badgeEstado}
