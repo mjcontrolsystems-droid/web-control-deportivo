@@ -1041,7 +1041,28 @@ document.addEventListener('DOMContentLoaded', function () {
     // un partido regresan a la lista con ?ir=<id>: el PHP deja abierta esa jornada y marca
     // la tarjeta, y aquí se baja hasta ella. Sin esto, guardar un evento devolvía al
     // principio de una lista de más de cien encuentros.
+    // Recordar la pestaña de Encuentros (Temporada regular, Semifinal, Final, Ubicación…):
+    // se vuelve a ella por CUALQUIER camino (menú lateral, Cancelar, borrar, armar ronda),
+    // no solo con el botón "volver" de la ficha. Se guarda por copa y por pestaña del
+    // navegador (sessionStorage), así que no se mezcla entre copas ni sobrevive al cerrar.
+    var pestanasEncuentros = document.querySelectorAll('.nav-pills [data-bs-toggle="pill"][data-bs-target^="#panel"], .nav-pills [data-bs-toggle="tab"][data-bs-target^="#panel"]');
+    var copaActual = (document.body.getAttribute('data-copa') || '') + location.pathname;
+    var clavePestana = 'encuentros-pestana:' + copaActual;
+    var leerPestana = function () { try { return sessionStorage.getItem(clavePestana); } catch (e) { return null; } };
+    pestanasEncuentros.forEach(function (boton) {
+        boton.addEventListener('shown.bs.tab', function () {
+            try { sessionStorage.setItem(clavePestana, boton.getAttribute('data-bs-target')); } catch (e) { /* sin almacenamiento: no pasa nada */ }
+        });
+    });
+
     var irA = document.querySelector('[data-ir-a]');
+    if (!irA && pestanasEncuentros.length && window.bootstrap && window.bootstrap.Tab) {
+        var guardada = leerPestana();
+        var botonGuardado = guardada ? document.querySelector('.nav-pills [data-bs-target="' + guardada + '"]') : null;
+        if (botonGuardado && !botonGuardado.classList.contains('active')) {
+            window.bootstrap.Tab.getOrCreateInstance(botonGuardado).show();
+        }
+    }
     if (irA) {
         var destino = document.getElementById(irA.getAttribute('data-ir-a'));
         // Un encuentro de playoffs vive en otra pestaña: si no se activa, el navegador
