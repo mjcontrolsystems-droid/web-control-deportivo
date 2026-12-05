@@ -79,15 +79,30 @@ $jugadosDelEquipo = array_values(array_filter($partidosDelEquipo, fn($p) => ($p[
 // Por eso solo se abre la jornada que le toca al equipo (la primera que tiene sin
 // jugar, aunque tenga dos partidos en ella) y las ya jugadas, para reimprimir.
 // Las siguientes se ven bloqueadas y se habilitan solas al capturar la jornada actual.
-$jornadaHabilitada = $pendientes !== []
-    ? min(array_map(fn($p) => (int) ($p['jornada'] ?? 0), $pendientes))
+//
+// En las fases finales (semifinal, final, partidos de ubicación) el número de jornada
+// no significa nada, así que ahí se habilita por FECHA: los encuentros del primer día
+// que le queda al equipo (p. ej. el sábado de semis), y los siguientes al jugarse ese.
+$pendientesRegulares = array_values(array_filter($pendientes, fn($p) => ($p['fase'] ?? 'grupos') === 'grupos'));
+$jornadaHabilitada = $pendientesRegulares !== []
+    ? min(array_map(fn($p) => (int) ($p['jornada'] ?? 0), $pendientesRegulares))
     : null;
-$nominaHabilitada = function (array $p) use ($jornadaHabilitada): bool {
+$fechaHabilitada = ($jornadaHabilitada === null && $pendientes !== [])
+    ? min(array_map(fn($p) => (string) ($p['fecha'] ?? ''), $pendientes))
+    : null;
+$nominaHabilitada = function (array $p) use ($jornadaHabilitada, $fechaHabilitada): bool {
     if (($p['estado'] ?? '') === 'jugado') {
         return true;
     }
-    return $jornadaHabilitada !== null && (int) ($p['jornada'] ?? 0) === $jornadaHabilitada;
+    if ($jornadaHabilitada !== null) {
+        return ($p['fase'] ?? 'grupos') === 'grupos' && (int) ($p['jornada'] ?? 0) === $jornadaHabilitada;
+    }
+    return $fechaHabilitada !== null && (string) ($p['fecha'] ?? '') === $fechaHabilitada;
 };
+// Cómo se le dice al usuario qué está habilitado: "la Jornada 15" o "el encuentro del 05 Dic".
+$textoHabilitado = $jornadaHabilitada !== null
+    ? 'la Jornada ' . $jornadaHabilitada
+    : ($fechaHabilitada !== null ? 'el encuentro del ' . formatear_fecha_corta($fechaHabilitada) : '');
 
 // Pidieron por enlace una jornada que todavía no toca: se muestra la de la jornada en
 // curso con un aviso, en vez de imprimir una hoja con tarjetas desactualizadas.
@@ -128,9 +143,14 @@ $deudores = [];
 if (torneo_cobra_multas($torneo) && torneo_bloquea_morosos($torneo)) {
     // Solo la deuda exigible PARA este encuentro: multas de jornadas anteriores. Una
     // tarjeta de esta misma jornada se paga antes de la siguiente, no bloquea hoy.
-    $deudores = $partidoHoja !== null
-        ? sanciones_deuda_vigente_para_jornada($torneo['id'], $partidos, (int) ($partidoHoja['jornada'] ?? 0))
-        : sanciones_deuda_por_jugador($torneo['id']);
+    // En fases finales no hay jornada: se cobra lo de los días anteriores al encuentro.
+    if ($partidoHoja === null) {
+        $deudores = sanciones_deuda_por_jugador($torneo['id']);
+    } elseif (($partidoHoja['fase'] ?? 'grupos') !== 'grupos') {
+        $deudores = sanciones_filtrar_vigentes_antes_de(sanciones_listar($torneo['id'], SANCION_PENDIENTE), $partidos, (string) $partidoHoja['fecha']);
+    } else {
+        $deudores = sanciones_deuda_vigente_para_jornada($torneo['id'], $partidos, (int) ($partidoHoja['jornada'] ?? 0));
+    }
 }
 
 $rival = null;
@@ -159,6 +179,7 @@ vista_publica('publico/nomina', compact(
     'pedidoBloqueado',
     'pagina_activa',
     'partidoHoja',
+    'textoHabilitado',
     'plantilla',
     'proximosDelEquipo',
     'rival',

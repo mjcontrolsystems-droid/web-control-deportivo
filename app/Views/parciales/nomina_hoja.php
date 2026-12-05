@@ -29,8 +29,11 @@ $linea = '<span style="display:inline-block;border-bottom:1px solid #000;min-wid
 <?php // ---------- Datos del encuentro: impresos si se conocen, en blanco si no ---------- ?>
 <table class="ficha-datos">
     <tr>
-        <td><strong>Jornada</strong></td>
-        <td><?= $partidoHoja !== null ? (int) $partidoHoja['jornada'] : $linea ?></td>
+        <?php // En fases finales va el nombre del encuentro ("Semifinal", "Partido A…"):
+              // el número de jornada de esos partidos no existe para nadie. ?>
+        <?php $etapaHoja = $partidoHoja !== null ? partido_nombre_fase($partidoHoja) : ''; ?>
+        <td><strong><?= $etapaHoja !== '' ? 'Encuentro' : 'Jornada' ?></strong></td>
+        <td><?= $partidoHoja === null ? $linea : ($etapaHoja !== '' ? e($etapaHoja) : (int) $partidoHoja['jornada']) ?></td>
         <td><strong>Fecha</strong></td>
         <td><?= $partidoHoja !== null ? e(formatear_fecha_corta((string) $partidoHoja['fecha'])) . ' · ' . e((string) $partidoHoja['hora']) : $linea ?></td>
     </tr>
