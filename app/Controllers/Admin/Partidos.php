@@ -868,11 +868,20 @@ $playoffsPorFase = partidos_playoffs_por_fase($partidos, $fasesTorneo);
 // diez veces lo mismo en el grupo.
 $textoMensaje = '';
 $jornadaMensaje = 0;
+$fechaMensaje = '';
 $notaMensaje = '';
 if ($accion === 'mensaje') {
     $jornadaMensaje = (int) ($_GET['jornada'] ?? 0);
     $notaMensaje = mb_substr(trim((string) ($_GET['nota'] ?? '')), 0, 300);
     $listaJornada = $jornadas[$jornadaMensaje] ?? [];
+    // Mensaje de UN DÍA (fases finales): todos los encuentros de esa fecha, de cualquier
+    // fase, por hora. El sábado de semifinales también se juegan los de ubicación.
+    $fechaPedida = (string) ($_GET['fecha'] ?? '');
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaPedida) && strtotime($fechaPedida) !== false) {
+        $fechaMensaje = $fechaPedida;
+        $listaJornada = array_values(array_filter($partidos, fn($p) => (string) ($p['fecha'] ?? '') === $fechaMensaje));
+        usort($listaJornada, fn($a, $b) => strcmp((string) $a['hora'], (string) $b['hora']) ?: ((int) $a['id'] <=> (int) $b['id']));
+    }
 
     $jugadoresPorId = jugadores_por_id(jugadores_listar($torneo['id']));
 
@@ -889,9 +898,9 @@ if ($accion === 'mensaje') {
 
     // La deuda exigible PARA esta jornada: las multas de jornadas anteriores. Una tarjeta
     // de esta misma fecha todavía no vence (ver sanciones_filtrar_vigentes).
-    $deudaVigente = torneo_cobra_multas($torneo)
-        ? sanciones_deuda_vigente_para_jornada($torneo['id'], $partidos, $jornadaMensaje)
-        : [];
+    $deudaVigente = !torneo_cobra_multas($torneo) ? [] : ($fechaMensaje !== ''
+        ? sanciones_filtrar_vigentes_antes_de(sanciones_listar($torneo['id'], SANCION_PENDIENTE), $partidos, $fechaMensaje)
+        : sanciones_deuda_vigente_para_jornada($torneo['id'], $partidos, $jornadaMensaje));
 
     $paraMensaje = [];
     foreach ($listaJornada as $p) {
@@ -944,17 +953,17 @@ if ($accion === 'mensaje') {
             'cancha' => (string) ($p['cancha'] ?? ''),
             'local' => (string) ($equiposPorId[(int) $p['equipo_local']]['nombre'] ?? '?'),
             'visitante' => (string) ($equiposPorId[(int) $p['equipo_visitante']]['nombre'] ?? '?'),
+            'etapa' => partido_nombre_fase($p),
             'avisos' => $avisos,
         ];
     }
 
-    $textoMensaje = mensaje_jornada(
-        $torneo,
-        $jornadaMensaje,
-        $paraMensaje,
-        SITE_ORIGIN . url_copa_de($torneo, 'index.php'),
-        $notaMensaje
-    );
+    // url_copa_de() ya trae el dominio (SITE_ORIGIN): antes se le volvía a pegar y el
+    // enlace del mensaje salía como "https://sitiohttps://sitio/...".
+    $enlaceCopa = url_copa_de($torneo, 'index.php');
+    $textoMensaje = $fechaMensaje !== ''
+        ? mensaje_dia($torneo, $fechaMensaje, $paraMensaje, $enlaceCopa, $notaMensaje)
+        : mensaje_jornada($torneo, $jornadaMensaje, $paraMensaje, $enlaceCopa, $notaMensaje);
 }
 
 // --- A qué encuentro hay que volver y qué jornada se abre ---
@@ -1045,6 +1054,7 @@ vista_admin('admin/partidos', compact(
     'jornadaManualMarcada',
     'jornadaAbierta',
     'jornadaMensaje',
+    'fechaMensaje',
     'jornadas',
     'jornadaSugerida',
     'irA',

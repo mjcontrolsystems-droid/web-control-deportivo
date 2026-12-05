@@ -321,7 +321,7 @@
     <div class="d-flex align-items-center gap-2 mb-4">
         <a href="<?= url('admin/partidos.php?ir=0') ?>" class="btn btn-sm btn-outline-secondary rounded-circle"><i class="bi bi-arrow-left"></i></a>
         <div>
-            <h3 class="mb-0">Mensaje de la jornada <?= (int) $jornadaMensaje ?></h3>
+            <h3 class="mb-0"><?= $fechaMensaje !== '' ? 'Mensaje del ' . e(formatear_fecha_larga($fechaMensaje)) : 'Mensaje de la jornada ' . (int) $jornadaMensaje ?></h3>
             <div class="small text-muted">Cópialo y pégalo en el grupo. Ya lleva horas, canchas, suspendidos y deudores.</div>
         </div>
     </div>
@@ -331,7 +331,11 @@
               // ve en el cuadro es exactamente lo que se va a copiar, sin pegarlo aparte. ?>
         <form method="get" class="mb-4">
             <input type="hidden" name="accion" value="mensaje">
+            <?php if ($fechaMensaje !== ''): ?>
+            <input type="hidden" name="fecha" value="<?= e($fechaMensaje) ?>">
+            <?php else: ?>
             <input type="hidden" name="jornada" value="<?= (int) $jornadaMensaje ?>">
+            <?php endif; ?>
             <label class="form-label small fw-semibold" for="notaJornada">Agregar un recordatorio (opcional)</label>
             <div class="input-group">
                 <input type="text" name="nota" id="notaJornada" class="form-control" maxlength="300"
@@ -788,6 +792,17 @@
                     </div>
                 </div>
             <?php else: ?>
+                <?php // Mensaje del día para WhatsApp: junta TODOS los encuentros de esa fecha
+                      // (semifinales y partidos de ubicación el mismo sábado, por ejemplo). ?>
+                <?php $diasFase = array_values(array_unique(array_filter(array_map(fn($x) => (string) ($x['fecha'] ?? ''), $playoffsPorFase[$f])))); sort($diasFase); ?>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <?php foreach ($diasFase as $diaFase): ?>
+                    <a href="<?= url('admin/partidos.php?accion=mensaje&fecha=' . $diaFase) ?>" class="btn btn-sm btn-outline-secondary rounded-pill"
+                       title="Todos los encuentros de ese día, de cualquier fase">
+                        <i class="bi bi-whatsapp me-1"></i>Mensaje del <?= e(formatear_fecha_corta($diaFase)) ?>
+                    </a>
+                    <?php endforeach; ?>
+                </div>
                 <div class="row row-cols-1 row-cols-lg-2 g-3">
                     <?php foreach ($playoffsPorFase[$f] as $p): ?>
                         <?= admin_tarjeta_partido($p, $equiposPorId, (int) $p['id'] === $irA) ?>

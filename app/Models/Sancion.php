@@ -195,6 +195,32 @@ function sanciones_deuda_vigente_para_jornada(int $torneoId, array $partidos, in
 }
 
 /**
+ * Deuda exigible para los partidos de un DÍA (mensaje del día en fases finales, donde
+ * no hay jornada): las multas de partidos de fechas anteriores. Las de ese mismo día
+ * todavía no vencen, igual que en la regla por jornada.
+ */
+function sanciones_filtrar_vigentes_antes_de(array $sanciones, array $partidos, string $fecha): array
+{
+    $fechaDePartido = [];
+    foreach ($partidos as $p) {
+        $fechaDePartido[(int) $p['id']] = (string) ($p['fecha'] ?? '');
+    }
+    $deuda = [];
+    foreach ($sanciones as $s) {
+        $fechaSancion = $fechaDePartido[(int) ($s['partido_id'] ?? 0)] ?? '';
+        // Partido no encontrado ('') se cobra siempre, por la misma razón que arriba.
+        if ($fechaSancion !== '' && $fechaSancion >= $fecha) {
+            continue;
+        }
+        $jid = (int) $s['jugador_id'];
+        $deuda[$jid] = $deuda[$jid] ?? ['total' => 0.0, 'cantidad' => 0];
+        $deuda[$jid]['total'] += (float) $s['monto'];
+        $deuda[$jid]['cantidad']++;
+    }
+    return $deuda;
+}
+
+/**
  * La regla de vigencia en sí, ya con las sanciones pendientes en la mano.
  *
  * Separada de la lectura de la base para poder comprobarla con casos de prueba: es la que

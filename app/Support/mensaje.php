@@ -32,14 +32,32 @@ declare(strict_types=1);
  */
 function mensaje_jornada(array $torneo, int $jornada, array $partidos, string $enlace = '', string $nota = ''): string
 {
+    return mensaje_armar($torneo, '*JORNADA ' . $jornada . '*', $partidos, $enlace, $nota, 'esta jornada', true);
+}
+
+/**
+ * El mensaje de UN DÍA, con todos sus encuentros sin importar la fase. Es el de las
+ * fases finales: el mismo sábado se juegan semifinales y partidos de ubicación (5.º al
+ * 8.º), que no son de ninguna jornada. Cada encuentro lleva arriba su nombre
+ * ("Semifinal", "Partido A (5.º vs 8.º)") en el campo 'etapa'.
+ */
+function mensaje_dia(array $torneo, string $fecha, array $partidos, string $enlace = '', string $nota = ''): string
+{
+    // El día ya va en el título: no se repite como encabezado.
+    return mensaje_armar($torneo, '*ENCUENTROS DEL ' . mb_strtoupper(formatear_fecha_larga($fecha)) . '*', $partidos, $enlace, $nota, 'este día', false);
+}
+
+/** Lo común a los dos mensajes: encabezado, encuentros por día con sus avisos, nota y enlace. */
+function mensaje_armar(array $torneo, string $titulo, array $partidos, string $enlace, string $nota, string $paraCuando, bool $encabezadoPorDia): string
+{
     $lineas = [];
 
     $nombreCopa = trim((string) ($torneo['nombre'] ?? ''));
-    $lineas[] = '*JORNADA ' . $jornada . '*' . ($nombreCopa !== '' ? ' — ' . $nombreCopa : '');
+    $lineas[] = $titulo . ($nombreCopa !== '' ? ' — ' . $nombreCopa : '');
 
     if (empty($partidos)) {
         $lineas[] = '';
-        $lineas[] = 'Todavía no hay encuentros programados para esta jornada.';
+        $lineas[] = 'Todavía no hay encuentros programados para ' . $paraCuando . '.';
         return implode("\n", $lineas);
     }
 
@@ -52,10 +70,12 @@ function mensaje_jornada(array $torneo, int $jornada, array $partidos, string $e
     ksort($porDia);
 
     foreach ($porDia as $fecha => $delDia) {
-        $lineas[] = '';
         // En negrita y no en mayúsculas: en WhatsApp los asteriscos ya destacan el día, y
         // un renglón en mayúsculas se lee como si el organizador estuviera gritando.
-        $lineas[] = '*' . formatear_fecha_larga($fecha) . '*';
+        if ($encabezadoPorDia) {
+            $lineas[] = '';
+            $lineas[] = '*' . formatear_fecha_larga($fecha) . '*';
+        }
 
         foreach ($delDia as $p) {
             $hora = trim((string) ($p['hora'] ?? ''));
@@ -70,6 +90,11 @@ function mensaje_jornada(array $torneo, int $jornada, array $partidos, string $e
             }
 
             $lineas[] = '';
+            // Fases finales: qué se juega en este encuentro, en cursiva arriba de los equipos.
+            $etapa = trim((string) ($p['etapa'] ?? ''));
+            if ($etapa !== '') {
+                $lineas[] = '🏆 _' . $etapa . '_';
+            }
             $lineas[] = trim((string) ($p['local'] ?? '?')) . '  vs  ' . trim((string) ($p['visitante'] ?? '?'));
             if (!empty($encabezado)) {
                 $lineas[] = '  ' . implode(' · ', $encabezado);

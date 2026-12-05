@@ -146,11 +146,18 @@ $maxEnCasilla = 3;
                         <?php if ($d['esHoy']): ?><span class="badge rounded-pill text-bg-primary ms-1">Hoy</span><?php endif; ?>
                         <?php foreach ($d['jornadas'] as $j): ?><span class="badge rounded-pill text-bg-light border ms-1">Jornada <?= (int) $j ?></span><?php endforeach; ?>
                     </h6>
-                    <?php if (puede('partidos_editar')): ?>
-                    <a href="<?= e(url('admin/partidos.php?accion=nuevo&fecha=' . $d['fecha'])) ?>" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                        <i class="bi bi-plus-lg me-1"></i>Programar este día
-                    </a>
-                    <?php endif; ?>
+                    <div class="d-flex gap-2">
+                        <?php if (!empty($d['partidos'])): ?>
+                        <a href="<?= e(url('admin/partidos.php?accion=mensaje&fecha=' . $d['fecha'])) ?>" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                            <i class="bi bi-whatsapp me-1"></i>Mensaje del día
+                        </a>
+                        <?php endif; ?>
+                        <?php if (puede('partidos_editar')): ?>
+                        <a href="<?= e(url('admin/partidos.php?accion=nuevo&fecha=' . $d['fecha'])) ?>" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                            <i class="bi bi-plus-lg me-1"></i>Programar este día
+                        </a>
+                        <?php endif; ?>
+                    </div>
                 </div>
 
                 <?php if (empty($d['partidos'])): ?>

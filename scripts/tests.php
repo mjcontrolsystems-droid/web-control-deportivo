@@ -34,6 +34,8 @@ require_once __DIR__ . '/../app/Support/reportes.php';
 require_once __DIR__ . '/../app/Support/usuarios_panel.php';
 require_once __DIR__ . '/../app/Support/seguridad.php';
 require_once __DIR__ . '/../app/Support/disciplina.php';
+require_once __DIR__ . '/../app/Support/helpers.php';
+require_once __DIR__ . '/../app/Support/mensaje.php';
 if (!defined('LIMITE_TORNEOS_POR_DEFECTO')) {
     define('LIMITE_TORNEOS_POR_DEFECTO', 1);
 }
@@ -910,6 +912,22 @@ check('temporada regular: vacío', partido_nombre_fase($pUb[0]), '');
 $tablaUb = calcular_tabla([['id' => 1, 'nombre' => 'A'], ['id' => 2, 'nombre' => 'B']], $pUb, ['puntos_victoria' => 3, 'puntos_empate' => 1, 'puntos_derrota' => 0]);
 $ptsUb = []; foreach ($tablaUb as $f) { $ptsUb[(int) ($f['equipo']['id'] ?? $f['id'] ?? 0)] = [(int) $f['pts'] ?? 0, (int) ($f['gf'] ?? 0)]; }
 check('el 0-5 de ubicación no suma a la tabla', $ptsUb[2][0] ?? null, 0);
+
+// ---------------------------------------------------------------------------
+// Mensaje del día (fases finales)
+// ---------------------------------------------------------------------------
+$txtDia = mensaje_dia(['nombre' => 'Liga Exalumnos'], '2026-12-05', [
+    ['fecha' => '2026-12-05', 'hora' => '15:00', 'cancha' => 'Gimnasio', 'local' => 'Promoción 47', 'visitante' => 'Promoción 40', 'etapa' => 'Partido A (5.º vs 8.º)', 'avisos' => []],
+    ['fecha' => '2026-12-05', 'hora' => '17:00', 'cancha' => 'Gimnasio', 'local' => 'Promoción 48', 'visitante' => 'Promoción 58', 'etapa' => 'Semifinal', 'avisos' => ['NO JUEGA: X (Promoción 48) — roja']],
+]);
+check('mensaje del día: título con la fecha', str_starts_with($txtDia, '*ENCUENTROS DEL SÁBADO 05 DIC* — Liga Exalumnos'), true);
+check('mensaje del día: nombre del partido A', str_contains($txtDia, "🏆 _Partido A (5.º vs 8.º)_\nPromoción 47  vs  Promoción 40"), true);
+check('mensaje del día: semifinal con su aviso', str_contains($txtDia, "🏆 _Semifinal_\nPromoción 48  vs  Promoción 58\n  17:00 · Gimnasio\n  NO JUEGA"), true);
+check('mensaje de jornada sin cambios', str_starts_with(mensaje_jornada(['nombre' => 'L'], 3, []), '*JORNADA 3* — L'), true);
+$pVig = [['id' => 1, 'fecha' => '2026-11-29'], ['id' => 2, 'fecha' => '2026-12-05']];
+$sVig = [['jugador_id' => 7, 'partido_id' => 1, 'monto' => 20], ['jugador_id' => 7, 'partido_id' => 2, 'monto' => 35], ['jugador_id' => 8, 'partido_id' => 99, 'monto' => 10]];
+check('multa de días anteriores sí se cobra, la del mismo día no', sanciones_filtrar_vigentes_antes_de($sVig, $pVig, '2026-12-05')[7]['total'] ?? null, 20.0);
+check('multa de partido no encontrado se cobra', isset(sanciones_filtrar_vigentes_antes_de($sVig, $pVig, '2026-12-05')[8]), true);
 
 // ---------------------------------------------------------------------------
 echo "\n============================\n";
