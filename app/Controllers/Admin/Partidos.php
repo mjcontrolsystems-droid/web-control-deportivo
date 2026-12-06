@@ -11,7 +11,7 @@ $torneo = admin_requerir_torneo_activo();
 //     porque de un botón puede salir un torneo entero distinto al que ya se anunció.
 requerir_permiso('partido_capturar');
 
-const PARTIDOS_ACCIONES_DE_DUENO = ['generar_fixture', 'borrar_desde_jornada', 'correr_calendario', 'armar_cruces', 'elegir_clasifican'];
+const PARTIDOS_ACCIONES_DE_DUENO = ['generar_fixture', 'borrar_desde_jornada', 'correr_calendario', 'armar_cruces', 'elegir_clasifican', 'corregir_cruces'];
 const PARTIDOS_ACCIONES_DE_ASISTENTE = ['guardar', 'eliminar', 'alternar_jugado', 'reordenar_jornada'];
 
 
@@ -26,20 +26,35 @@ $proponerRonda = function (array $paso, int $clasifican) use ($torneo, &$equipos
         // de grupos hay una tabla por grupo y el cruce es 1° de uno contra 2° de otro;
         // en liga con fase final hay una sola tabla y se usa la siembra clásica.
         $eventosTorneo = eventos_de_torneo($torneo['id']);
+        // Un equipo retirado sigue en la tabla (lo que jugó cuenta), pero no clasifica:
+        // su lugar lo toma el siguiente.
+        $retirados = [];
+        $sinRetirados = function (array $tabla) use (&$retirados): array {
+            return array_values(array_filter($tabla, function ($fila) use (&$retirados) {
+                if (!empty($fila['equipo']['retirado'])) {
+                    $retirados[$fila['equipo']['id']] = $fila['equipo']['nombre'];
+                    return false;
+                }
+                return true;
+            }));
+        };
         if (torneo_tiene_grupos($torneo)) {
             $resultado = grupos_cruces_eliminacion(
-                grupos_tablas($equipos, $partidos, $torneo, $eventosTorneo),
+                array_map($sinRetirados, grupos_tablas($equipos, $partidos, $torneo, $eventosTorneo)),
                 torneo_clasifican_por_grupo($torneo)
             );
         } else {
             $resultado = eliminacion_cruces_desde_tabla(
-                calcular_tabla($equipos, $partidos, $torneo, $eventosTorneo),
+                $sinRetirados(calcular_tabla($equipos, $partidos, $torneo, $eventosTorneo)),
                 $clasifican
             );
         }
         $faseDestino = $resultado['fase'];
         $cruces = $resultado['cruces'];
         $avisos = $resultado['avisos'];
+        if (!empty($retirados)) {
+            $avisos[] = 'No clasifica' . (count($retirados) === 1 ? ' ' : 'n ') . implode(', ', $retirados) . ' por estar retirado' . (count($retirados) === 1 ? '' : 's') . ' del torneo.';
+        }
     } else {
         // Rondas siguientes: salen de la ronda anterior. El tercer lugar es el único
         // que se arma con los PERDEDORES.
@@ -176,7 +191,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirigir_con_mensaje(url('admin/partido_eventos.php?partido_id=' . $id), 'error', $errorSets);
         }
         [$mLocal, $mVisit] = marcador_jugado_desde_eventos($torneo['id'], $partidoActual, $torneo['deporte'] ?? null);
-        if ($mLocal === $mVisit && empty($torneo['permite_empates'])) {
+        if ($mLocal === $mVisit && !partido_empate_permitido($torneo, $partidoActual)) {
             redirigir_con_mensaje(url('admin/partido_eventos.php?partido_id=' . $id), 'error', 'Esta copa no permite empates: registra los ' . mb_strtolower(etiqueta_anotaciones($torneo['deporte'] ?? null)) . ' en Eventos para definir un ganador antes de marcar el encuentro como jugado.');
         }
 
@@ -339,13 +354,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         sort($fechasUsadas);
         $conHora = !empty($ubicados) && ($ubicados[0]['hora'] ?? '') !== '';
 
-        $aviso = count($ubicados) . ' encuentros de ' . mb_strtolower($nombreFase) . ' creados para el '
+        $aviso = count($ubicados) . (count($ubicados) === 1 ? ' encuentro de ' : ' encuentros de ') . mb_strtolower($nombreFase) . ' ' . (count($ubicados) === 1 ? 'creado' : 'creados') . ' para el '
             . implode(' y el ', array_map('formatear_fecha_corta', $fechasUsadas)) . '.'
             . ($conHora ? ' Ya llevan día, hora y cancha; revísalos por si quieres moverlos.' : ' Ajústales día, hora y cancha.');
         if (!empty($avisos)) {
             $aviso .= ' ' . implode(' ', $avisos);
         }
         redirigir_con_mensaje(url('admin/partidos.php'), 'success', $aviso);
+    }
+
+    // Corregir una ronda que quedó con un equipo equivocado (se corrigió un resultado de
+    // la ronda anterior después de armarla). Solo cambia el equipo en los encuentros que
+    // NO se han jugado; fecha, hora, cancha y lado (local/visitante) se conservan.
+    if (($_POST['accion'] ?? '') === 'corregir_cruces') {
+        $faseCorregir = (string) ($_POST['fase'] ?? '');
+        $pendientes = array_values(array_filter(
+            eliminacion_cruces_desactualizados($torneo, $partidos, $equiposPorId),
+            fn($r) => $r['fase'] === $faseCorregir
+        ));
+        if (empty($pendientes)) {
+            redirigir_con_mensaje(url('admin/partidos.php'), 'warning', 'Esa ronda ya está al día: no hay nada que corregir.');
+        }
+        $hechos = [];
+        $saltados = [];
+        foreach ($pendientes[0]['cambios'] as $cambio) {
+            if ($cambio['jugado']) {
+                $saltados[] = $cambio['sale']['nombre'];
+                continue;
+            }
+            foreach ($partidos as &$p) {
+                if ((int) $p['id'] !== $cambio['partido_id']) {
+                    continue;
+                }
+                foreach (['equipo_local', 'equipo_visitante'] as $lado) {
+                    if ((int) $p[$lado] === (int) $cambio['sale']['id']) {
+                        $p[$lado] = (int) $cambio['entra']['id'];
+                    }
+                }
+            }
+            unset($p);
+            $hechos[] = $cambio['sale']['nombre'] . ' → ' . $cambio['entra']['nombre'];
+        }
+        $nombreFase = FASES_LABEL[$faseCorregir] ?? $faseCorregir;
+        if (!empty($hechos)) {
+            partidos_guardar_todos($partidos, $torneo['id']);
+            bitacora_registrar('cruces_corregidos', $nombreFase . ': ' . implode(', ', $hechos), $torneo['id']);
+        }
+        $mensaje = !empty($hechos) ? $nombreFase . ' corregida: ' . implode(', ', $hechos) . '.' : '';
+        if (!empty($saltados)) {
+            $mensaje .= ' No se tocó el encuentro de ' . implode(', ', $saltados) . ' porque ya se jugó: revísalo a mano.';
+        }
+        redirigir_con_mensaje(url('admin/partidos.php'), empty($hechos) ? 'warning' : 'success', trim($mensaje));
     }
 
     // Borrar de una jornada en adelante, conservando lo anterior.
@@ -814,7 +873,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($errorSets !== '') {
                 $errores[] = $errorSets;
             }
-        } elseif ($porDefault === '' && $estado === 'jugado' && $marcadorLocal === $marcadorVisitante && empty($torneo['permite_empates'])) {
+        } elseif ($porDefault === '' && $estado === 'jugado' && $marcadorLocal === $marcadorVisitante && !partido_empate_permitido($torneo, ['fase' => $fase])) {
             $txtAnot = mb_strtolower(etiqueta_anotaciones($torneo['deporte'] ?? null));
             if ($partidoExistente !== null) {
                 $errores[] = "Esta copa no permite empates: registra los {$txtAnot} en la ficha de Eventos para definir un ganador antes de marcar el encuentro como jugado.";
@@ -1059,6 +1118,8 @@ $pasoEliminacion = !empty($fasesTorneo)
     : ['fase' => null, 'label' => '', 'origen' => null, 'listo' => false, 'motivo' => ''];
 // Lo que mostraría la ventana "Armar …": cruces con fecha/hora/cancha sugeridas, para que
 // el organizador las cambie antes de crear nada. Con un empate sin penales no se propone.
+$choquesHorario = partidos_choques_horario($partidos, $equiposPorId);
+$crucesDesactualizados = !empty($fasesTorneo) ? eliminacion_cruces_desactualizados($torneo, $partidos, $equiposPorId) : [];
 $propuestaRonda = null;
 if (!empty($pasoEliminacion['fase']) && !str_contains((string) $pasoEliminacion['motivo'], 'empatados')) {
     $clasificanVista = ['final' => 2, 'semifinal' => 4, 'cuartos' => 8, 'octavos' => 16][$pasoEliminacion['fase']] ?? 4;
@@ -1099,6 +1160,8 @@ vista_admin('admin/partidos', compact(
     'gruposPendientes',
     'pasoEliminacion',
     'propuestaRonda',
+    'crucesDesactualizados',
+    'choquesHorario',
     'canchasCopa',
     'previa',
     'tablasGrupo',

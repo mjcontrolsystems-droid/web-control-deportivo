@@ -2525,3 +2525,56 @@ function calendario_siglas_equipo(string $nombre): string
 }
 
 const CALENDARIO_DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+/**
+ * Choques de horario entre encuentros por jugar: un equipo con dos partidos el mismo día
+ * a la misma hora, o una cancha con dos partidos a la misma hora. Pasa al mover partidos
+ * a mano, al armar una ronda o al agregar encuentros sueltos (como la cuadrangular), y
+ * nadie lo nota hasta que llegan los dos equipos a la cancha.
+ *
+ * @return array<int, string> Un texto por choque, listo para mostrar.
+ */
+function partidos_choques_horario(array $partidos, array $equiposPorId): array
+{
+    $porMomento = [];
+    foreach ($partidos as $p) {
+        if (($p['estado'] ?? '') === 'jugado' || trim((string) ($p['fecha'] ?? '')) === '' || trim((string) ($p['hora'] ?? '')) === '') {
+            continue;
+        }
+        $porMomento[$p['fecha'] . ' ' . substr((string) $p['hora'], 0, 5)][] = $p;
+    }
+    ksort($porMomento);
+
+    $choques = [];
+    foreach ($porMomento as $momento => $lista) {
+        if (count($lista) < 2) {
+            continue;
+        }
+        [$fecha, $hora] = explode(' ', $momento);
+        $cuando = formatear_fecha_corta($fecha) . ' a las ' . $hora;
+
+        $vecesEquipo = [];
+        $vecesCancha = [];
+        foreach ($lista as $p) {
+            foreach (['equipo_local', 'equipo_visitante'] as $lado) {
+                $vecesEquipo[(int) $p[$lado]] = ($vecesEquipo[(int) $p[$lado]] ?? 0) + 1;
+            }
+            $cancha = mb_strtolower(trim((string) ($p['cancha'] ?? '')));
+            if ($cancha !== '') {
+                $vecesCancha[$cancha][] = trim((string) $p['cancha']);
+            }
+        }
+        foreach ($vecesEquipo as $id => $veces) {
+            if ($veces > 1) {
+                $choques[] = ($equiposPorId[$id]['nombre'] ?? 'Un equipo') . " tiene {$veces} encuentros el {$cuando}.";
+            }
+        }
+        foreach ($vecesCancha as $nombres) {
+            if (count($nombres) > 1) {
+                $choques[] = $nombres[0] . ' tiene ' . count($nombres) . " encuentros el {$cuando}.";
+            }
+        }
+    }
+
+    return $choques;
+}

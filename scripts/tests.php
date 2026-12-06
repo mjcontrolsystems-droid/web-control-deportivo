@@ -956,6 +956,40 @@ check('cuadro: pasa el ganador de los penales', [array_column($resPen['ganadores
 check('podio: campeón por penales en la final', array_column(podio_ganador_y_perdedor(['fase' => 'final'] + $semiPen, $eqPen), 'nombre'), ['B', 'A']);
 
 // ---------------------------------------------------------------------------
+echo "\n== Casos límite del torneo ==\n";
+$fut = ['deporte' => 'futbol', 'permite_empates' => false];
+check('fútbol sin empates: en grupos no se cierra un empate', partido_empate_permitido($fut, ['fase' => 'grupos']), false);
+check('fútbol sin empates: en semifinal sí (luego penales)', partido_empate_permitido($fut, ['fase' => 'semifinal']), true);
+check('basketball: empate en final no', partido_empate_permitido(['deporte' => 'basketball', 'permite_empates' => false], ['fase' => 'final']), false);
+check('copa que permite empates: siempre', partido_empate_permitido(['deporte' => 'futbol', 'permite_empates' => true], ['fase' => 'grupos']), true);
+
+$eqs = [1 => ['id' => 1, 'nombre' => 'A'], 2 => ['id' => 2, 'nombre' => 'B'], 3 => ['id' => 3, 'nombre' => 'C'], 4 => ['id' => 4, 'nombre' => 'D']];
+$tq = ['fases_playoff' => ['semifinal', 'tercer_lugar', 'final']];
+$semi1 = ['id' => 1, 'fase' => 'semifinal', 'equipo_local' => 1, 'equipo_visitante' => 4, 'estado' => 'jugado', 'marcador_local' => 1, 'marcador_visitante' => 2, 'fecha' => '2026-12-05', 'hora' => '17:00'];
+$semi2 = ['id' => 2, 'fase' => 'semifinal', 'equipo_local' => 2, 'equipo_visitante' => 3, 'estado' => 'jugado', 'marcador_local' => 3, 'marcador_visitante' => 0, 'fecha' => '2026-12-05', 'hora' => '18:00'];
+$final = ['id' => 3, 'fase' => 'final', 'equipo_local' => 1, 'equipo_visitante' => 2, 'estado' => 'programado', 'fecha' => '2026-12-13', 'hora' => '19:00'];
+$tercero = ['id' => 4, 'fase' => 'tercer_lugar', 'equipo_local' => 4, 'equipo_visitante' => 3, 'estado' => 'programado', 'fecha' => '2026-12-13', 'hora' => '17:00'];
+$des = eliminacion_cruces_desactualizados($tq, [$semi1, $semi2, $final, $tercero], $eqs);
+check('semifinal corregida: detecta final y tercer lugar', array_map(fn($r) => $r['fase'], $des), ['tercer_lugar', 'final']);
+check('final: entra D en lugar de A', [$des[1]['cambios'][0]['sale']['nombre'], $des[1]['cambios'][0]['entra']['nombre']], ['A', 'D']);
+check('tercer lugar: entra A en lugar de D', [$des[0]['cambios'][0]['sale']['nombre'], $des[0]['cambios'][0]['entra']['nombre']], ['D', 'A']);
+$finalBien = array_merge($final, ['equipo_local' => 4]);
+$tercBien = array_merge($tercero, ['equipo_local' => 1]);
+check('cuadro al día: nada que corregir', eliminacion_cruces_desactualizados($tq, [$semi1, $semi2, $finalBien, $tercBien], $eqs), []);
+$semiPen = array_merge($semi1, ['marcador_local' => 1, 'marcador_visitante' => 1, 'penales_local' => 5, 'penales_visitante' => 4]);
+check('penales cuentan para saber quién pasó', count(eliminacion_cruces_desactualizados($tq, [$semiPen, $semi2, $final, $tercero], $eqs)), 0);
+
+$ch = partidos_choques_horario([
+    ['equipo_local' => 1, 'equipo_visitante' => 2, 'fecha' => '2026-12-13', 'hora' => '19:00', 'cancha' => 'Central', 'estado' => 'programado'],
+    ['equipo_local' => 1, 'equipo_visitante' => 3, 'fecha' => '2026-12-13', 'hora' => '19:00', 'cancha' => 'central ', 'estado' => 'programado'],
+    ['equipo_local' => 3, 'equipo_visitante' => 4, 'fecha' => '2026-12-13', 'hora' => '20:00', 'cancha' => 'Central', 'estado' => 'programado'],
+], $eqs);
+check('choque: mismo equipo y misma cancha a la misma hora', count($ch), 2);
+check('choque: sin horas iguales no hay aviso', partidos_choques_horario([
+    ['equipo_local' => 1, 'equipo_visitante' => 2, 'fecha' => '2026-12-13', 'hora' => '19:00', 'cancha' => 'Central', 'estado' => 'programado'],
+    ['equipo_local' => 3, 'equipo_visitante' => 4, 'fecha' => '2026-12-13', 'hora' => '19:00', 'cancha' => 'Norte', 'estado' => 'programado'],
+], $eqs), []);
+
 echo "\n============================\n";
 printf("%d pruebas, %d fallos\n", $pruebas, $fallos);
 echo $fallos === 0 ? "TODAS LAS PRUEBAS PASARON\n" : "HAY FALLOS - revisar antes de desplegar\n";

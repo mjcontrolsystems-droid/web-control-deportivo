@@ -92,6 +92,22 @@ function partido_ganador_lado(array $p): ?string
     return $pen[0] > $pen[1] ? 'local' : 'visitante';
 }
 
+/**
+ * ¿Se puede dar por jugado este encuentro con el marcador empatado? En temporada regular
+ * lo decide la copa ("permite empates"). En fútbol de fase final SIEMPRE se puede, aunque
+ * la copa no admita empates en la regular: el empate se define después con penales en la
+ * ficha del partido (si no, una semifinal 1-1 no habría forma de cerrarla). Basketball y
+ * voleibol no tienen penales: ahí sigue mandando la regla de la copa.
+ */
+function partido_empate_permitido(array $torneo, array $partido): bool
+{
+    if (!empty($torneo['permite_empates'])) {
+        return true;
+    }
+    $deporte = $torneo['deporte'] ?? null;
+    return ($partido['fase'] ?? 'grupos') !== 'grupos' && !es_basketball($deporte) && !es_voleibol($deporte);
+}
+
 /** "(4-3 pen.)" para poner junto al marcador, o '' si no hubo penales. */
 function partido_texto_penales(array $p): string
 {

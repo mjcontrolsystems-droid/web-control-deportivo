@@ -378,3 +378,76 @@ function eliminacion_siguiente_paso(array $torneo, array $partidos, array $equip
 
     return ['fase' => null, 'label' => '', 'origen' => null, 'listo' => false, 'motivo' => 'El cuadro ya está completo.'];
 }
+
+/**
+ * Rondas que quedaron con un equipo equivocado porque se corrigió un resultado de la
+ * ronda anterior DESPUÉS de armarlas (ej.: la semifinal se cargó 2-1, se armó la final,
+ * y luego se corrigió a 1-2 o se definió por penales al revés). Sin esto la final se
+ * jugaría con el equipo que en realidad quedó eliminado.
+ *
+ * Solo compara contra encuentros ya jugados y definidos de la ronda anterior: si el
+ * ganador de un cruce no está en la ronda siguiente pero su rival sí, ese rival está de
+ * más y hay que cambiarlo (en el tercer lugar es al revés: van los perdedores).
+ *
+ * @return array<int, array{fase: string, origen: string, cambios: array<int, array{sale: array, entra: array, partido_id: int, jugado: bool}>}>
+ */
+function eliminacion_cruces_desactualizados(array $torneo, array $partidos, array $equiposPorId): array
+{
+    $fases = eliminacion_fases_en_juego($torneo, $partidos);
+    $rondas = array_values(array_diff($fases, ['tercer_lugar']));
+    $porFase = [];
+    foreach ($partidos as $p) {
+        $porFase[(string) ($p['fase'] ?? 'grupos')][] = $p;
+    }
+
+    $resultado = [];
+    foreach ($fases as $fase) {
+        if (empty($porFase[$fase])) {
+            continue;
+        }
+        $pos = array_search($fase, $rondas, true);
+        $origen = $fase === 'tercer_lugar' ? 'semifinal' : ($pos !== false && $pos > 0 ? $rondas[$pos - 1] : null);
+        if ($origen === null || empty($porFase[$origen])) {
+            continue;
+        }
+
+        // Dónde está cada equipo dentro de la ronda que se revisa.
+        $partidoDe = [];
+        foreach ($porFase[$fase] as $p) {
+            $partidoDe[(int) $p['equipo_local']] = $p;
+            $partidoDe[(int) $p['equipo_visitante']] = $p;
+        }
+
+        $cambios = [];
+        foreach ($porFase[$origen] as $p) {
+            if (($p['estado'] ?? '') !== 'jugado') {
+                continue;
+            }
+            $lado = partido_ganador_lado($p);
+            if ($lado === null) {
+                continue;
+            }
+            $ganador = (int) ($lado === 'local' ? $p['equipo_local'] : $p['equipo_visitante']);
+            $perdedor = (int) ($lado === 'local' ? $p['equipo_visitante'] : $p['equipo_local']);
+            [$debeEstar, $sobra] = $fase === 'tercer_lugar' ? [$perdedor, $ganador] : [$ganador, $perdedor];
+            if (isset($partidoDe[$debeEstar]) || !isset($partidoDe[$sobra])) {
+                continue;
+            }
+            if (!isset($equiposPorId[$debeEstar], $equiposPorId[$sobra])) {
+                continue;
+            }
+            $cambios[] = [
+                'sale' => $equiposPorId[$sobra],
+                'entra' => $equiposPorId[$debeEstar],
+                'partido_id' => (int) $partidoDe[$sobra]['id'],
+                'jugado' => ($partidoDe[$sobra]['estado'] ?? '') === 'jugado',
+            ];
+        }
+
+        if (!empty($cambios)) {
+            $resultado[] = ['fase' => $fase, 'origen' => $origen, 'cambios' => $cambios];
+        }
+    }
+
+    return $resultado;
+}

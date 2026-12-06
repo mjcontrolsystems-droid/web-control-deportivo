@@ -7,7 +7,7 @@ require_once __DIR__ . '/../../config/config.php';
 const TABLAS_SINGLETON = ['organizador'];
 
 const COLUMNAS_POR_TABLA = [
-    'equipos' => ['id', 'torneo_id', 'nombre', 'ciudad', 'sede', 'entrenador', 'fundacion', 'color_primario', 'color_secundario', 'logo', 'descripcion', 'grupo', 'cabeza_serie', 'siglas'],
+    'equipos' => ['id', 'torneo_id', 'nombre', 'ciudad', 'sede', 'entrenador', 'fundacion', 'color_primario', 'color_secundario', 'logo', 'descripcion', 'grupo', 'cabeza_serie', 'siglas', 'retirado'],
     'partidos' => ['id', 'torneo_id', 'jornada', 'equipo_local', 'equipo_visitante', 'fecha', 'hora', 'cancha', 'estado', 'marcador_local', 'marcador_visitante', 'fase', 'arbitro', 'observaciones', 'por_default', 'cronometro_estado', 'cronometro_inicio', 'cronometro_segundos', 'cronometro_periodo', 'cronometro_extra_min', 'sets', 'etiqueta', 'penales_local', 'penales_visitante'],
     'patrocinadores' => ['id', 'torneo_id', 'nombre', 'nivel', 'url', 'logo', 'orden'],
     'comentarios' => ['id', 'torneo_id', 'mensaje', 'fecha', 'leido'],
@@ -40,7 +40,7 @@ const COLUMNAS_TEXTO_VACIO_POR_TABLA = [
 
 const COLUMNAS_BOOLEANAS_POR_TABLA = [
     'jugadores' => ['activo'],
-    'equipos' => ['cabeza_serie'],
+    'equipos' => ['cabeza_serie', 'retirado'],
     'partidos' => ['por_default'],
 ];
 
@@ -597,6 +597,8 @@ function db_migrar_automatico(): void
         // Definición por penales de un encuentro de fase final que terminó empatado.
         $pdo->exec('ALTER TABLE partidos ADD COLUMN IF NOT EXISTS penales_local INTEGER');
         $pdo->exec('ALTER TABLE partidos ADD COLUMN IF NOT EXISTS penales_visitante INTEGER');
+        // Equipo que se fue a media competencia: no clasifica a la fase final.
+        $pdo->exec('ALTER TABLE equipos ADD COLUMN IF NOT EXISTS retirado BOOLEAN NOT NULL DEFAULT FALSE');
 
         // Limpiezas de tarjetas (ver schema.sql).
         $pdo->exec("CREATE TABLE IF NOT EXISTS disciplina_cortes (

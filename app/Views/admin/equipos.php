@@ -269,7 +269,7 @@
                 <div class="d-flex flex-row align-items-center gap-3 mb-2">
                     <?= logo_equipo($eq, 56) ?>
                     <div class="flex-grow-1" style="min-width:0;">
-                        <div class="fw-semibold text-truncate"><?= e($eq['nombre']) ?></div>
+                        <div class="fw-semibold text-truncate"><?= e($eq['nombre']) ?><?php if (!empty($eq['retirado'])): ?> <span class="badge rounded-pill text-bg-secondary align-middle">Retirado</span><?php endif; ?></div>
                         <div class="small text-muted text-truncate"><?= e($eq['ciudad']) ?><?= $eq['entrenador'] !== '' ? ' · ' . e($eq['entrenador']) : '' ?></div>
                     </div>
                 </div>
@@ -280,6 +280,21 @@
                     <a href="<?= e(url_copa('equipo_reporte.php?id=' . $eq['id'])) ?>" target="_blank" class="btn btn-sm btn-outline-secondary" title="Reporte del equipo en PDF"><i class="bi bi-file-earmark-text"></i></a>
                     <a href="<?= url('admin/equipos.php?accion=editar&id=' . $eq['id']) ?>" class="btn btn-sm btn-outline-secondary" title="Editar equipo"><i class="bi bi-pencil"></i></a>
                     <?php if (!$esCapitan): ?>
+                    <?php if (empty($eq['retirado'])): ?>
+                    <form method="post" data-confirm="¿Retirar a <?= e($eq['nombre']) ?> del torneo? Sus encuentros pendientes se darán por perdidos (W.O.) a favor del rival y no clasificará a la fase final. Lo que ya jugó se queda como está.">
+                        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                        <input type="hidden" name="accion" value="retirar">
+                        <input type="hidden" name="id" value="<?= $eq['id'] ?>">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Retirar del torneo (pendientes por W.O.)"><i class="bi bi-flag"></i></button>
+                    </form>
+                    <?php else: ?>
+                    <form method="post" data-confirm="¿Reincorporar a <?= e($eq['nombre']) ?>? Vuelve a poder clasificar. Los W.O. que se marcaron por el retiro no se quitan solos.">
+                        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                        <input type="hidden" name="accion" value="reincorporar">
+                        <input type="hidden" name="id" value="<?= $eq['id'] ?>">
+                        <button type="submit" class="btn btn-sm btn-outline-success" title="Reincorporar al torneo"><i class="bi bi-arrow-counterclockwise"></i></button>
+                    </form>
+                    <?php endif; ?>
                     <form method="post" data-confirm="¿Eliminar a <?= e($eq['nombre']) ?>? Esta acción no se puede deshacer.">
                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                         <input type="hidden" name="accion" value="eliminar">

@@ -364,7 +364,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         //   - se finalizó antes del último periodo (partido suspendido, o un clic de más);
         //   - quedó empatado en una copa que no admite empates.
         $incompleto = $periodoActual < $periodoMaximo;
-        $empateProhibido = $mLocal === $mVisit && empty($torneo['permite_empates']);
+        $empateProhibido = $mLocal === $mVisit && !partido_empate_permitido($torneo, $partido);
         $cerrar = !$incompleto && !$empateProhibido;
 
         foreach ($partidos as &$p) {

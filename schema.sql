@@ -126,6 +126,9 @@ ALTER TABLE partidos ADD COLUMN IF NOT EXISTS etiqueta TEXT NOT NULL DEFAULT '';
 -- quién pasa / quién gana.
 ALTER TABLE partidos ADD COLUMN IF NOT EXISTS penales_local INTEGER;
 ALTER TABLE partidos ADD COLUMN IF NOT EXISTS penales_visitante INTEGER;
+-- Equipo que se retiró a media competencia: lo jugado se respeta, sus pendientes se dieron
+-- por perdidos (W.O.) y no clasifica a la fase final.
+ALTER TABLE equipos ADD COLUMN IF NOT EXISTS retirado BOOLEAN NOT NULL DEFAULT FALSE;
 -- Cronómetro del partido (ficha de eventos): 'detenido' | 'corriendo' | 'pausado' | 'finalizado'.
 -- cronometro_inicio es el momento (con huso horario) en que arrancó el tramo actual, solo
 -- mientras está 'corriendo' (NULL en cualquier otro estado); cronometro_segundos son los

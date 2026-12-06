@@ -556,6 +556,50 @@
     </div>
     <?php endif; ?>
 
+    <?php // ---------- Choques de horario ----------
+          // Un equipo o una cancha con dos encuentros a la misma hora. Se avisa en las dos
+          // vistas (lista y calendario) porque es de lo que nadie se da cuenta a tiempo. ?>
+    <?php if (!empty($choquesHorario)): ?>
+    <div class="alert alert-warning rounded-4 border-0 mb-4">
+        <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Hay encuentros que chocan de horario</div>
+        <ul class="small mb-1">
+            <?php foreach (array_slice($choquesHorario, 0, 8) as $choque): ?>
+            <li><?= e($choque) ?></li>
+            <?php endforeach; ?>
+            <?php if (count($choquesHorario) > 8): ?>
+            <li>… y <?= count($choquesHorario) - 8 ?> más.</li>
+            <?php endif; ?>
+        </ul>
+        <div class="small">Cambia la hora o la cancha de uno de ellos con <strong>Capturar</strong> o <strong>Ordenar horarios</strong>.</div>
+    </div>
+    <?php endif; ?>
+
+    <?php // ---------- Rondas con un equipo equivocado ----------
+          // Pasa cuando se corrige un resultado (o los penales) DESPUÉS de armar la ronda
+          // siguiente: la final quedaría con el equipo que en realidad quedó eliminado. ?>
+    <?php foreach ($crucesDesactualizados as $desfase): ?>
+    <?php $nombreFaseD = FASES_LABEL[$desfase['fase']] ?? $desfase['fase'];
+          $nombreOrigenD = FASES_LABEL[$desfase['origen']] ?? $desfase['origen'];
+          $hayCorregibles = count(array_filter($desfase['cambios'], fn($c) => !$c['jugado'])) > 0; ?>
+    <div class="alert alert-danger rounded-4 border-0 mb-4">
+        <div class="fw-bold mb-1"><i class="bi bi-exclamation-octagon-fill me-1"></i><?= e($nombreFaseD) ?> con un equipo equivocado</div>
+        <div class="small mb-2">Un resultado de <?= e(mb_strtolower($nombreOrigenD)) ?> se corrigió después de armar los encuentros de <?= e(mb_strtolower($nombreFaseD)) ?>. Con el resultado de ahora:</div>
+        <ul class="small mb-2">
+            <?php foreach ($desfase['cambios'] as $cambio): ?>
+            <li><strong><?= e($cambio['entra']['nombre']) ?></strong> debe estar en lugar de <strong><?= e($cambio['sale']['nombre']) ?></strong><?= $cambio['jugado'] ? ' — <em>ese encuentro ya se jugó; revísalo a mano</em>' : '' ?></li>
+            <?php endforeach; ?>
+        </ul>
+        <?php if ($hayCorregibles): ?>
+        <form method="post" data-confirm="Se cambiarán los equipos en <?= e(mb_strtolower($nombreFaseD)) ?> (fecha, hora y cancha se mantienen). ¿Continuamos?">
+            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+            <input type="hidden" name="accion" value="corregir_cruces">
+            <input type="hidden" name="fase" value="<?= e($desfase['fase']) ?>">
+            <button type="submit" class="btn btn-sm btn-danger rounded-pill px-3"><i class="bi bi-arrow-repeat me-1"></i>Corregir <?= e(mb_strtolower($nombreFaseD)) ?></button>
+        </form>
+        <?php endif; ?>
+    </div>
+    <?php endforeach; ?>
+
     <?php if ($vistaEncuentros === 'calendario' && $calendarioMes !== null): ?>
     <?php require __DIR__ . '/../parciales/calendario_encuentros.php'; ?>
     <?php else: ?>
@@ -889,6 +933,9 @@
                             </div>
                             <?php endforeach; ?>
                         </div>
+                        <?php if (!empty($propuestaRonda['avisos'])): ?>
+                        <div class="alert alert-info small mt-3 mb-0"><i class="bi bi-info-circle me-1"></i><?= e(implode(' ', $propuestaRonda['avisos'])) ?></div>
+                        <?php endif; ?>
                         <?php if (!$pasoEliminacion['listo']): ?>
                         <div class="alert alert-warning small mt-3 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Todavía faltan partidos por jugar: los cruces se arman con las posiciones de ahora mismo.</div>
                         <?php endif; ?>

@@ -176,9 +176,88 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirigir_con_mensaje(url('admin/equipos.php'), 'success', 'Grupos y cabezas de serie guardados.');
     }
 
+    // Retirar un equipo a media competencia (se fue, lo expulsaron, no completó la cuota).
+    //
+    // Borrarlo sería peor: se llevaría los partidos que YA jugó, y con ellos los puntos,
+    // goles y tarjetas de sus rivales (la tabla de todos cambiaría hacia atrás). Lo que dice
+    // cualquier reglamento es que sus encuentros pendientes se dan por perdidos: se marcan
+    // como W.O. (walkover, triunfo por no presentación) a favor del rival y lo jugado se
+    // queda como está.
+    if (($_POST['accion'] ?? '') === 'retirar') {
+        $id = (int) ($_POST['id'] ?? 0);
+        $equipoRetirado = db_buscar_por_id($equipos, $id);
+        if ($equipoRetirado === null) {
+            redirigir_con_mensaje(url('admin/equipos.php'), 'error', 'Ese equipo ya no existe.');
+        }
+        [$ganador, $perdedor] = marcador_por_default($torneo['deporte'] ?? null, $torneo);
+        $partidos = partidos_listar($torneo['id']);
+        $cambiados = 0;
+        foreach ($partidos as &$p) {
+            $esLocal = (int) $p['equipo_local'] === $id;
+            $esVisitante = (int) $p['equipo_visitante'] === $id;
+            if ((!$esLocal && !$esVisitante) || ($p['estado'] ?? '') === 'jugado') {
+                continue;
+            }
+            $p['estado'] = 'jugado';
+            $p['por_default'] = true;
+            $p['marcador_local'] = $esLocal ? $perdedor : $ganador;
+            $p['marcador_visitante'] = $esLocal ? $ganador : $perdedor;
+            $p['cronometro_estado'] = 'detenido';
+            $p['cronometro_inicio'] = null;
+            $cambiados++;
+        }
+        unset($p);
+        if (!empty($equipoRetirado['retirado'])) {
+            redirigir_con_mensaje(url('admin/equipos.php'), 'warning', $equipoRetirado['nombre'] . ' ya estaba retirado.');
+        }
+        foreach ($equipos as &$eq) {
+            if ((int) $eq['id'] === $id) {
+                $eq['retirado'] = true;
+            }
+        }
+        unset($eq);
+        equipos_guardar_todos($equipos, $torneo['id']);
+        if ($cambiados > 0) {
+            partidos_guardar_todos($partidos, $torneo['id']);
+        }
+        bitacora_registrar('equipo_retirado', $equipoRetirado['nombre'] . ' retirado: ' . $cambiados . ' encuentro(s) pendientes dados por perdidos (W.O.)', $torneo['id']);
+        redirigir_con_mensaje(url('admin/equipos.php'), 'success', $equipoRetirado['nombre'] . ' quedó retirado: '
+            . ($cambiados > 0 ? 'sus ' . $cambiados . ' encuentro(s) pendientes se dieron por ganados a sus rivales (W.O.). ' : '')
+            . 'lo que ya jugó no se tocó y no clasificará a la fase final.');
+    }
+
+    // Deshacer un retiro por error: el equipo vuelve a poder clasificar. Los W.O. que se
+    // marcaron NO se revierten solos (pudo jugarse algo después); se quitan encuentro por
+    // encuentro desde "Capturar" si de verdad no aplicaban.
+    if (($_POST['accion'] ?? '') === 'reincorporar') {
+        $id = (int) ($_POST['id'] ?? 0);
+        $nombre = '';
+        foreach ($equipos as &$eq) {
+            if ((int) $eq['id'] === $id) {
+                $eq['retirado'] = false;
+                $nombre = $eq['nombre'];
+            }
+        }
+        unset($eq);
+        if ($nombre === '') {
+            redirigir_con_mensaje(url('admin/equipos.php'), 'error', 'Ese equipo ya no existe.');
+        }
+        equipos_guardar_todos($equipos, $torneo['id']);
+        bitacora_registrar('equipo_retirado', $nombre . ' reincorporado al torneo', $torneo['id']);
+        redirigir_con_mensaje(url('admin/equipos.php'), 'success', $nombre . ' vuelve a estar activo. Si algún encuentro quedó como W.O. por el retiro y no aplica, quítalo desde Capturar.');
+    }
+
     if (($_POST['accion'] ?? '') === 'eliminar') {
         $id = (int) $_POST['id'];
         $equipoAEliminar = db_buscar_por_id($equipos, $id);
+        // Con partidos jugados no se borra: se llevaría resultados de otros equipos.
+        $jugadosDelEquipo = array_filter(
+            partidos_listar($torneo['id']),
+            fn($p) => ($p['estado'] ?? '') === 'jugado' && ((int) $p['equipo_local'] === $id || (int) $p['equipo_visitante'] === $id)
+        );
+        if (!empty($jugadosDelEquipo)) {
+            redirigir_con_mensaje(url('admin/equipos.php'), 'error', 'No se puede eliminar a ' . ($equipoAEliminar['nombre'] ?? 'este equipo') . ': ya jugó ' . count($jugadosDelEquipo) . ' encuentro(s) y borrarlo cambiaría la tabla, los goleadores y las tarjetas de sus rivales. Si se fue del torneo, usa "Retirar": sus partidos pendientes se dan por perdidos y lo jugado se respeta.');
+        }
         $equipos = array_values(array_filter($equipos, fn($e) => $e['id'] !== $id));
         equipos_guardar_todos($equipos, $torneo['id']);
 
