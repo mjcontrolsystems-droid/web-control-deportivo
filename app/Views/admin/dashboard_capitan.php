@@ -50,7 +50,7 @@ $hayProblemas = !empty($misSuspendidos) || !empty($misDeudores) || !empty($misAl
                     <?php if (trim((string) ($proximoMio['cancha'] ?? '')) !== ''): ?>
                     <li><i class="bi bi-geo-alt me-2 text-muted"></i><?= e((string) $proximoMio['cancha']) ?></li>
                     <?php endif; ?>
-                    <li><i class="bi bi-flag me-2 text-muted"></i>Jornada <?= (int) ($proximoMio['jornada'] ?? 0) ?></li>
+                    <li><i class="bi bi-flag me-2 text-muted"></i><?= e(partido_etiqueta($proximoMio)) ?></li>
                 </ul>
                 <?php // La nómina es el papel que se entrega al árbitro. Se le deja aquí
                       // para que no tenga que buscarla en el sitio público. ?>
@@ -189,7 +189,7 @@ $hayProblemas = !empty($misSuspendidos) || !empty($misDeudores) || !empty($misAl
                         <div class="small text-muted mb-2"><?= e(formatear_fecha_corta((string) $p['fecha'])) ?></div>
                         <div class="d-flex flex-nowrap align-items-center justify-content-between gap-2">
                             <span class="small text-truncate"><?= e($local['nombre'] ?? '?') ?></span>
-                            <span class="fw-bold"><?= (int) $p['marcador_local'] ?>-<?= (int) $p['marcador_visitante'] ?></span>
+                            <span class="fw-bold"><?= e(partido_resultado_texto($p)) ?></span>
                             <span class="small text-truncate text-end"><?= e($visita['nombre'] ?? '?') ?></span>
                         </div>
                     </div>

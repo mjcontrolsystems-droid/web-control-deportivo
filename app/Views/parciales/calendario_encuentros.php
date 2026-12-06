@@ -46,7 +46,7 @@ $infoPartido = function (array $p) use ($equiposPorId): array {
         'jugado' => $jugado,
         'enVivo' => $enVivo,
         'estadoClase' => $enVivo ? 'cal-en-vivo' : ($jugado ? 'cal-jugado' : 'cal-programado'),
-        'marcador' => $jugado || $enVivo ? (int) ($p['marcador_local'] ?? 0) . ' - ' . (int) ($p['marcador_visitante'] ?? 0) : '',
+        'marcador' => $jugado || $enVivo ? (int) ($p['marcador_local'] ?? 0) . ' - ' . (int) ($p['marcador_visitante'] ?? 0) . ($jugado && partido_texto_penales($p) !== '' ? ' ' . partido_texto_penales($p) : '') : '',
         'urlFicha' => url('admin/partido_eventos.php?partido_id=' . (int) $p['id']),
         'urlEditar' => url('admin/partidos.php?accion=editar&id=' . (int) $p['id']),
         'etapa' => partido_nombre_fase($p) !== ''

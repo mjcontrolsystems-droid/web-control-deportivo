@@ -110,7 +110,7 @@
                             : ($equiposPorId[(int) $pSancion['equipo_local']]['nombre'] ?? '');
                         ?>
                         <span class="text-muted small d-block">
-                            Jornada <?= (int) ($pSancion['jornada'] ?? 0) ?>
+                            <?= e(partido_etiqueta($pSancion)) ?>
                             · <?= e(formatear_fecha_corta((string) $pSancion['fecha'])) ?>
                             <?= $rivalSancion !== '' ? ' · vs ' . e($rivalSancion) : '' ?>
                         </span>

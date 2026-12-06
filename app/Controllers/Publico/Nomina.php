@@ -144,13 +144,9 @@ if (torneo_cobra_multas($torneo) && torneo_bloquea_morosos($torneo)) {
     // Solo la deuda exigible PARA este encuentro: multas de jornadas anteriores. Una
     // tarjeta de esta misma jornada se paga antes de la siguiente, no bloquea hoy.
     // En fases finales no hay jornada: se cobra lo de los días anteriores al encuentro.
-    if ($partidoHoja === null) {
-        $deudores = sanciones_deuda_por_jugador($torneo['id']);
-    } elseif (($partidoHoja['fase'] ?? 'grupos') !== 'grupos') {
-        $deudores = sanciones_filtrar_vigentes_antes_de(sanciones_listar($torneo['id'], SANCION_PENDIENTE), $partidos, (string) $partidoHoja['fecha']);
-    } else {
-        $deudores = sanciones_deuda_vigente_para_jornada($torneo['id'], $partidos, (int) ($partidoHoja['jornada'] ?? 0));
-    }
+    $deudores = $partidoHoja !== null
+        ? sanciones_deuda_vigente_para_partido($torneo['id'], $partidos, $partidoHoja)
+        : sanciones_deuda_por_jugador($torneo['id']);
 }
 
 $rival = null;

@@ -121,6 +121,11 @@ ALTER TABLE partidos ADD COLUMN IF NOT EXISTS observaciones TEXT NOT NULL DEFAUL
 -- Nombre propio de un encuentro de fase final, p. ej. "Partido A (5.º vs 8.º)" en los
 -- partidos de ubicación (fase 'ubicacion'). Vacío = se muestra el nombre de la fase.
 ALTER TABLE partidos ADD COLUMN IF NOT EXISTS etiqueta TEXT NOT NULL DEFAULT '';
+-- Penales de un encuentro de fase final que terminó empatado (NULL = no hubo). No son
+-- goles del partido: no suman a goleadores ni a la portería menos vencida; solo deciden
+-- quién pasa / quién gana.
+ALTER TABLE partidos ADD COLUMN IF NOT EXISTS penales_local INTEGER;
+ALTER TABLE partidos ADD COLUMN IF NOT EXISTS penales_visitante INTEGER;
 -- Cronómetro del partido (ficha de eventos): 'detenido' | 'corriendo' | 'pausado' | 'finalizado'.
 -- cronometro_inicio es el momento (con huso horario) en que arrancó el tramo actual, solo
 -- mientras está 'corriendo' (NULL en cualquier otro estado); cronometro_segundos son los

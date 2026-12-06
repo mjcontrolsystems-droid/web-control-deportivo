@@ -182,7 +182,7 @@ if ($equipoCapitan !== null && isset($equiposPorId[$equipoCapitan])) {
     $misDeudores = [];
     if (torneo_cobra_multas($torneo)) {
         $deudaVigente = $proximoMio !== null
-            ? sanciones_deuda_vigente_para_jornada($torneo['id'], $partidos, (int) ($proximoMio['jornada'] ?? 0))
+            ? sanciones_deuda_vigente_para_partido($torneo['id'], $partidos, $proximoMio)
             : sanciones_deuda_por_jugador($torneo['id']);
         // Solo los suyos: la deuda del resto de la liga no es asunto del capitán.
         $mios = array_flip(array_map(fn($j) => (int) $j['id'], $miPlantilla));

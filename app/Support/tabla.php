@@ -54,6 +54,73 @@ function fases_con_ubicacion(array $fasesEnJuego, array $partidos, bool $aunqueN
 }
 
 /**
+ * Penales de un encuentro: [local, visitante] o null si no hubo. Solo cuentan en fases
+ * finales y cuando el partido terminó empatado; si el marcador no es empate, mandan los
+ * goles y lo que diga aquí se ignora.
+ */
+function partido_penales(array $p): ?array
+{
+    if (($p['fase'] ?? 'grupos') === 'grupos') {
+        return null;
+    }
+    if (($p['penales_local'] ?? null) === null || ($p['penales_visitante'] ?? null) === null
+        || $p['penales_local'] === '' || $p['penales_visitante'] === '') {
+        return null;
+    }
+    if ((int) ($p['marcador_local'] ?? 0) !== (int) ($p['marcador_visitante'] ?? 0)) {
+        return null;
+    }
+    return [(int) $p['penales_local'], (int) $p['penales_visitante']];
+}
+
+/**
+ * Quién ganó un encuentro: 'local', 'visitante' o null (empate sin definir). Primero el
+ * marcador; si fue empate, los penales. Es la ÚNICA regla que deben usar el cuadro de
+ * eliminación, el podio y cualquier pantalla que diga quién pasó.
+ */
+function partido_ganador_lado(array $p): ?string
+{
+    $ml = (int) ($p['marcador_local'] ?? 0);
+    $mv = (int) ($p['marcador_visitante'] ?? 0);
+    if ($ml !== $mv) {
+        return $ml > $mv ? 'local' : 'visitante';
+    }
+    $pen = partido_penales($p);
+    if ($pen === null || $pen[0] === $pen[1]) {
+        return null;
+    }
+    return $pen[0] > $pen[1] ? 'local' : 'visitante';
+}
+
+/** "(4-3 pen.)" para poner junto al marcador, o '' si no hubo penales. */
+function partido_texto_penales(array $p): string
+{
+    $pen = partido_penales($p);
+    return $pen === null ? '' : '(' . $pen[0] . '-' . $pen[1] . ' pen.)';
+}
+
+/** "2 - 2 (4-3 pen.)" — el resultado completo en una línea (reportes, Excel, mensajes). */
+function partido_resultado_texto(array $p): string
+{
+    $texto = (int) ($p['marcador_local'] ?? 0) . ' - ' . (int) ($p['marcador_visitante'] ?? 0);
+    $pen = partido_texto_penales($p);
+    return $pen !== '' ? $texto . ' ' . $pen : $texto;
+}
+
+/**
+ * Cómo se nombra un encuentro en CUALQUIER pantalla, hoja impresa, reporte o Excel:
+ * "Jornada 7" en la temporada regular; "Semifinal", "Final" o el nombre propio
+ * ("Partido A (5.º vs 8.º)") en las fases finales. A los partidos de fase final la
+ * plataforma les asigna un número de jornada interno que NO existe para nadie: nunca
+ * se debe mostrar "Jornada N" de un partido que no sea de temporada regular.
+ */
+function partido_etiqueta(array $p): string
+{
+    $fase = partido_nombre_fase($p);
+    return $fase !== '' ? $fase : 'Jornada ' . (int) ($p['jornada'] ?? 0);
+}
+
+/**
  * Nombre que se muestra para la etapa de un encuentro: el que le puso el organizador
  * (etiqueta) o el de su fase. Vacío para la temporada regular.
  */

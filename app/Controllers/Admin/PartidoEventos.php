@@ -83,6 +83,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirigir_con_mensaje($urlLista,'success', "Triunfo por default registrado: {$ganador}-{$perdedor}. No se asignan goles a nadie y el encuentro no cuenta para la portería menos vencida.");
     }
 
+    // Definición por penales (fases finales de fútbol/futsal que terminan empatadas). Se
+    // permite aunque el encuentro ya esté marcado jugado: la tanda va después del tiempo
+    // reglamentario y no cambia el marcador. Los penales NO son goles: no suman a
+    // goleadores ni a la portería menos vencida; solo deciden quién pasa / quién gana.
+    if ($accion === 'guardar_penales') {
+        if (($partido['fase'] ?? 'grupos') === 'grupos' || es_basketball($deporte) || es_voleibol($deporte)) {
+            redirigir_con_mensaje($urlLista, 'error', 'Los penales solo se cargan en encuentros de fase final de fútbol.');
+        }
+        [$golesLocal, $golesVisitante] = marcador_jugado_desde_eventos($torneo['id'], $partido, $deporte);
+        $textoLocal = trim((string) ($_POST['penales_local'] ?? ''));
+        $textoVisitante = trim((string) ($_POST['penales_visitante'] ?? ''));
+        $borrar = $textoLocal === '' && $textoVisitante === '';
+        if (!$borrar) {
+            if ($golesLocal !== $golesVisitante) {
+                redirigir_con_mensaje($urlLista, 'error', "El encuentro va {$golesLocal}-{$golesVisitante}: los penales solo se cargan cuando termina empatado.");
+            }
+            if (!ctype_digit($textoLocal) || !ctype_digit($textoVisitante) || (int) $textoLocal > 50 || (int) $textoVisitante > 50) {
+                redirigir_con_mensaje($urlLista, 'error', 'Escribe cuántos penales anotó cada equipo (números del 0 al 50).');
+            }
+            if ((int) $textoLocal === (int) $textoVisitante) {
+                redirigir_con_mensaje($urlLista, 'error', 'Los penales no pueden quedar empatados: alguien tiene que ganar la tanda.');
+            }
+        }
+        foreach ($partidos as &$p) {
+            if ((int) $p['id'] === $partidoId) {
+                $p['penales_local'] = $borrar ? null : (int) $textoLocal;
+                $p['penales_visitante'] = $borrar ? null : (int) $textoVisitante;
+            }
+        }
+        unset($p);
+        partidos_guardar_todos($partidos, $torneo['id']);
+        if ($borrar) {
+            bitacora_registrar('penales', 'Encuentro #' . $partidoId . ': penales borrados', $torneo['id']);
+            redirigir_con_mensaje($urlLista, 'success', 'Penales borrados.');
+        }
+        $nombreGanador = (int) $textoLocal > (int) $textoVisitante ? ($equipoLocal['nombre'] ?? 'Local') : ($equipoVisitante['nombre'] ?? 'Visitante');
+        bitacora_registrar('penales', "Encuentro #{$partidoId}: {$golesLocal}-{$golesVisitante}, penales {$textoLocal}-{$textoVisitante}", $torneo['id']);
+        redirigir_con_mensaje($urlLista, 'success', "Penales guardados: {$golesLocal}-{$golesVisitante} ({$textoLocal}-{$textoVisitante} pen.). Gana {$nombreGanador}.");
+    }
+
     // Cualquier otra acción de escritura sobre un encuentro con resultado en firme se
     // rechaza (protege contra pestañas viejas o envíos directos del formulario).
     if ($resultadoBloqueado) {
@@ -273,7 +313,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Solo cuenta la deuda EXIGIBLE para este encuentro (multas de jornadas
         // anteriores): la tarjeta de hoy se paga antes de la próxima jornada, no bloquea ya.
         if (torneo_bloquea_morosos($torneo)) {
-            $deudas = sanciones_deuda_vigente_para_jornada($torneo['id'], $partidos, (int) ($partido['jornada'] ?? 0));
+            $deudas = sanciones_deuda_vigente_para_partido($torneo['id'], $partidos, $partido);
             foreach ($filas as $fila) {
                 $jid = (int) $fila['jugador_id'];
                 if (isset($deudas[$jid])) {
@@ -690,7 +730,7 @@ $fechaEsFutura = ($partido['fecha'] ?? '') > $hoy && ($partido['estado'] ?? '') 
 // marca (y según la copa, bloquea) a los que deben. La tarjeta de esta misma jornada se
 // paga antes de la próxima — no marca moroso ya. Se consulta una vez para toda la pantalla.
 $deudaPorJugador = torneo_cobra_multas($torneo)
-    ? sanciones_deuda_vigente_para_jornada($torneo['id'], $partidos, (int) ($partido['jornada'] ?? 0))
+    ? sanciones_deuda_vigente_para_partido($torneo['id'], $partidos, $partido)
     : [];
 
 // Suspendidos para ESTE partido por roja o por acumulación de amarillas. A diferencia de

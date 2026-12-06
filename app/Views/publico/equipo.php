@@ -106,7 +106,7 @@
                     </div>
                     <div class="d-flex align-items-center justify-content-between">
                         <div class="equipo-col"><?= logo_equipo($local, 48) ?><span class="nombre"><?= e($local['nombre']) ?></span></div>
-                        <div class="marcador text-center"><?= $jugado ? $p['marcador_local'] . ' - ' . $p['marcador_visitante'] : '<span class="text-muted fs-6">VS</span>' ?></div>
+                        <div class="marcador text-center"><?= $jugado ? $p['marcador_local'] . ' - ' . $p['marcador_visitante'] . (partido_texto_penales($p) !== '' ? '<div class="small fw-semibold">' . e(partido_texto_penales($p)) . '</div>' : '') : '<span class="text-muted fs-6">VS</span>' ?></div>
                         <div class="equipo-col"><?= logo_equipo($visit, 48) ?><span class="nombre"><?= e($visit['nombre']) ?></span></div>
                     </div>
                 </div>

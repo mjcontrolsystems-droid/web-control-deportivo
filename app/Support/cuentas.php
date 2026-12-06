@@ -164,7 +164,7 @@ function cuentas_cargos_pendientes(array $equipos, array $partidos, array $movim
                 $pendientes[] = [
                     'equipo_id' => $equipoId,
                     'origen' => 'arbitraje',
-                    'concepto' => 'Arbitraje jornada ' . (int) ($p['jornada'] ?? 0)
+                    'concepto' => 'Arbitraje ' . mb_strtolower(mb_substr(partido_etiqueta($p), 0, 1)) . mb_substr(partido_etiqueta($p), 1)
                         . ($fecha !== '' ? ' · ' . formatear_fecha_corta($fecha) : ''),
                     'monto' => $cuotaArbitraje,
                     'referencia' => $partidoId,

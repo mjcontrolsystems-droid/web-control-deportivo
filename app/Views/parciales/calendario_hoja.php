@@ -47,7 +47,7 @@
             <td><?= e($local['nombre'] ?? '—') ?></td>
             <?php if ($conMarcadores): ?>
             <td style="text-align:center;">
-                <?= $jugado ? (int) $p['marcador_local'] . ' - ' . (int) $p['marcador_visitante'] : 'vs' ?>
+                <?= $jugado ? e(partido_resultado_texto($p)) : 'vs' ?>
             </td>
             <?php endif; ?>
             <td><?= e($visit['nombre'] ?? '—') ?></td>

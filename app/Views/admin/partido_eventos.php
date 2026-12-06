@@ -51,6 +51,45 @@
     <p class="text-center small text-muted mb-0 mt-2">El marcador se calcula automáticamente con los <?= e(mb_strtolower(etiqueta_anotaciones($deporte))) ?> que registres abajo.</p>
     <?php endif; ?>
 
+    <?php // ---------- Definición por penales ----------
+          // Solo en fases finales de fútbol/futsal: si el encuentro termina empatado, aquí se
+          // anota cómo quedó la tanda. Decide quién pasa (cuadro) y quién gana (podio), y se
+          // ve como "2-2 (4-3 pen.)". No son goles: no suman a goleadores ni a la portería
+          // menos vencida. Se puede cargar aunque el encuentro ya esté marcado jugado. ?>
+    <?php
+        $penalesCargados = ($partido['penales_local'] ?? null) !== null && ($partido['penales_visitante'] ?? null) !== null;
+        $mostrarPenales = ($partido['fase'] ?? 'grupos') !== 'grupos' && !es_basketball($deporte) && !es_voleibol($deporte)
+            && ((int) $marcadorLocalVivo === (int) $marcadorVisitanteVivo || $penalesCargados);
+    ?>
+    <?php if ($mostrarPenales): ?>
+    <div class="penales-ficha mt-3">
+        <?php if ($penalesCargados && (int) $marcadorLocalVivo === (int) $marcadorVisitanteVivo): ?>
+        <?php $ganaLocal = (int) $partido['penales_local'] > (int) $partido['penales_visitante']; ?>
+        <div class="text-center mb-2">
+            <span class="badge rounded-pill text-bg-dark px-3 py-2"><i class="bi bi-bullseye me-1"></i>Penales <?= (int) $partido['penales_local'] ?> - <?= (int) $partido['penales_visitante'] ?></span>
+            <div class="small mt-1"><i class="bi bi-trophy-fill text-warning me-1"></i>Gana <strong><?= e(($ganaLocal ? $equipoLocal : $equipoVisitante)['nombre'] ?? '') ?></strong> por penales</div>
+        </div>
+        <?php elseif ($penalesCargados): ?>
+        <p class="small text-warning-emphasis text-center mb-2"><i class="bi bi-exclamation-triangle me-1"></i>Hay penales guardados, pero el marcador ya no es empate: no se toman en cuenta. Bórralos si fue un error.</p>
+        <?php else: ?>
+        <p class="small text-center mb-2"><i class="bi bi-bullseye me-1"></i><strong>¿Se definió por penales?</strong> Si el encuentro terminó empatado, anota cómo quedó la tanda.</p>
+        <?php endif; ?>
+        <form method="post" class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+            <input type="hidden" name="accion" value="guardar_penales">
+            <span class="small fw-semibold text-truncate penales-nombre"><?= e($equipoLocal['nombre'] ?? 'Local') ?></span>
+            <input type="number" name="penales_local" min="0" max="50" inputmode="numeric" class="form-control form-control-sm text-center penales-input"
+                   value="<?= $penalesCargados ? (int) $partido['penales_local'] : '' ?>" aria-label="Penales de <?= e($equipoLocal['nombre'] ?? 'local') ?>">
+            <span class="fw-bold">-</span>
+            <input type="number" name="penales_visitante" min="0" max="50" inputmode="numeric" class="form-control form-control-sm text-center penales-input"
+                   value="<?= $penalesCargados ? (int) $partido['penales_visitante'] : '' ?>" aria-label="Penales de <?= e($equipoVisitante['nombre'] ?? 'visitante') ?>">
+            <span class="small fw-semibold text-truncate penales-nombre"><?= e($equipoVisitante['nombre'] ?? 'Visitante') ?></span>
+            <button type="submit" class="btn btn-sm btn-dark rounded-pill px-3"><i class="bi bi-check2 me-1"></i>Guardar penales</button>
+        </form>
+        <p class="small text-muted text-center mb-0 mt-2">Deja los dos vacíos y guarda para borrarlos. Los penales no suman a goleadores.</p>
+    </div>
+    <?php endif; ?>
+
     <?php // Triunfo por default, aquí porque es AQUÍ donde se descubre que un equipo no
           // llegó. Fija el marcador reglamentario, no asigna goles a nadie y excluye el
           // encuentro de la portería menos vencida. Solo asistente/dueño lo ven. ?>

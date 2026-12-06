@@ -142,23 +142,22 @@ function eliminacion_resultado_ronda(array $partidos, string $fase, array $equip
             $pendientes++;
             continue;
         }
-        $ml = (int) ($p['marcador_local'] ?? 0);
-        $mv = (int) ($p['marcador_visitante'] ?? 0);
         $local = $equiposPorId[(int) $p['equipo_local']] ?? null;
         $visitante = $equiposPorId[(int) $p['equipo_visitante']] ?? null;
         if ($local === null || $visitante === null) {
             continue;
         }
 
-        if ($ml === $mv) {
-            // En eliminación no puede haber empate: alguien tiene que pasar. La app no
-            // inventa un ganador (ni por penales ni por diferencia): lo dice y espera.
+        // Empate: decide la tanda de penales que se cargó en la ficha del partido. Si no
+        // hay penales, la app no inventa un ganador: lo dice y espera.
+        $lado = partido_ganador_lado($p);
+        if ($lado === null) {
             $empatados[] = $local['nombre'] . ' vs ' . $visitante['nombre'];
             continue;
         }
 
-        $ganadores[] = $ml > $mv ? $local : $visitante;
-        $perdedores[] = $ml > $mv ? $visitante : $local;
+        $ganadores[] = $lado === 'local' ? $local : $visitante;
+        $perdedores[] = $lado === 'local' ? $visitante : $local;
     }
 
     return [
@@ -362,7 +361,7 @@ function eliminacion_siguiente_paso(array $torneo, array $partidos, array $equip
                 'origen' => $faseOrigen,
                 'listo' => false,
                 'motivo' => 'Hay ' . count($resultado['empatados']) . ' encuentro(s) de ' . mb_strtolower($labelOrigen)
-                    . ' que terminaron empatados (' . implode(', ', $resultado['empatados']) . '). En eliminación alguien tiene que pasar: define el ganador antes de seguir.',
+                    . ' que terminaron empatados (' . implode(', ', $resultado['empatados']) . '). En eliminación alguien tiene que pasar: carga los penales en la ficha del partido (Eventos) antes de seguir.',
             ];
         }
 

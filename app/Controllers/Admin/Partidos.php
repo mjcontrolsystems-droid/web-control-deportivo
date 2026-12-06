@@ -899,7 +899,7 @@ if ($accion === 'mensaje') {
     // La deuda exigible PARA esta jornada: las multas de jornadas anteriores. Una tarjeta
     // de esta misma fecha todavía no vence (ver sanciones_filtrar_vigentes).
     $deudaVigente = !torneo_cobra_multas($torneo) ? [] : ($fechaMensaje !== ''
-        ? sanciones_filtrar_vigentes_antes_de(sanciones_listar($torneo['id'], SANCION_PENDIENTE), $partidos, $fechaMensaje)
+        ? sanciones_filtrar_vigentes_antes_de(sanciones_listar($torneo['id'], SANCION_PENDIENTE), $partidos, $fechaMensaje) /* día de fase final */
         : sanciones_deuda_vigente_para_jornada($torneo['id'], $partidos, $jornadaMensaje));
 
     $paraMensaje = [];

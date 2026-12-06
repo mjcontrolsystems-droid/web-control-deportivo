@@ -120,6 +120,10 @@
             $propios = (int) ($esLocal ? $p['marcador_local'] : $p['marcador_visitante']);
             $ajenos = (int) ($esLocal ? $p['marcador_visitante'] : $p['marcador_local']);
             $signo = $propios > $ajenos ? 'Ganó' : ($propios < $ajenos ? 'Perdió' : 'Empató');
+            if ($propios === $ajenos && ($penH = partido_penales($p)) !== null) {
+                $ganoPen = $esLocal ? $penH[0] > $penH[1] : $penH[1] > $penH[0];
+                $signo = ($ganoPen ? 'Ganó' : 'Perdió') . ' en penales (' . ($esLocal ? $penH[0] . '-' . $penH[1] : $penH[1] . '-' . $penH[0]) . ')';
+            }
         ?>
         <tr>
             <td><?= e(formatear_fecha_larga($p['fecha'])) ?></td>

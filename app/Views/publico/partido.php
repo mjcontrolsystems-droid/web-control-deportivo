@@ -44,6 +44,9 @@ if (!function_exists('ficha_enlace_jugador')) {
                 <?php if (es_voleibol($deporte) && voleibol_texto_sets($partido) !== ''): ?>
                 <div class="fs-6 fw-normal opacity-75"><?= e(voleibol_texto_sets($partido)) ?></div>
                 <?php endif; ?>
+                <?php if ($jugado && partido_texto_penales($partido) !== ''): ?>
+                <div class="fs-6 fw-semibold opacity-75"><?= e(partido_texto_penales($partido)) ?></div>
+                <?php endif; ?>
             </div>
             <a href="<?= url_copa('equipo.php?id=' . $visit['id']) ?>" class="d-flex flex-column align-items-center gap-2 text-decoration-none text-white partido-hero-equipo">
                 <?= logo_equipo($visit, 72) ?>
@@ -194,7 +197,7 @@ if (!function_exists('ficha_enlace_jugador')) {
             <td><strong>Equipo visitante</strong></td><td><?= e($visit['nombre']) ?></td>
         </tr>
         <tr>
-            <td><strong>Marcador</strong></td><td><?= $jugado ? (int) $partido['marcador_local'] . ' - ' . (int) $partido['marcador_visitante'] : '—' ?></td>
+            <td><strong>Marcador</strong></td><td><?= $jugado ? e(partido_resultado_texto($partido)) : '—' ?></td>
             <td><strong>Fecha</strong></td><td><?= e(formatear_fecha_larga($partido['fecha'])) . ' · ' . e($partido['hora']) ?></td>
         </tr>
         <tr>

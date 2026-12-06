@@ -218,7 +218,7 @@ function reporte_tarjetas(array $f, array $d): array
         $monto = $s !== null ? (float) $s['monto'] : 0.0;
         $fila = [
             $fechaPartido,
-            (int) ($partido['jornada'] ?? 0),
+            partido_etiqueta($partido),
             reporte_encuentro($partido, $d['equipos']),
             (string) ($d['equipos'][$equipoId]['nombre'] ?? ''),
             (string) ($jugador['dorsal'] ?? ''),
@@ -242,8 +242,8 @@ function reporte_tarjetas(array $f, array $d): array
     }
     usort($detalle, fn($a, $b) => strcmp($a['orden'], $b['orden']));
 
-    $columnas = ['Fecha', 'Jornada', 'Encuentro', 'Equipo', '#', 'Jugador', 'Tarjeta'];
-    $formatos = ['fecha', 'entero', 'texto', 'texto', 'texto', 'texto', 'texto'];
+    $columnas = ['Fecha', 'Jornada / fase', 'Encuentro', 'Equipo', '#', 'Jugador', 'Tarjeta'];
+    $formatos = ['fecha', 'texto', 'texto', 'texto', 'texto', 'texto', 'texto'];
     if ($conMultas) {
         array_push($columnas, 'Multa', 'Estado', 'Pagada el', 'Nota');
         array_push($formatos, 'dinero', 'texto', 'fecha', 'texto');
@@ -327,7 +327,7 @@ function reporte_goles(array $f, array $d): array
 
         $fila = [
             $fecha,
-            (int) ($partido['jornada'] ?? 0),
+            partido_etiqueta($partido),
             reporte_encuentro($partido, $d['equipos']),
             (string) ($d['equipos'][$equipoId]['nombre'] ?? ''),
             (string) ($jugador['dorsal'] ?? ''),
@@ -346,8 +346,8 @@ function reporte_goles(array $f, array $d): array
     }
     usort($detalle, fn($a, $b) => strcmp($a['orden'], $b['orden']));
 
-    $columnas = ['Fecha', 'Jornada', 'Encuentro', 'Equipo', '#', 'Jugador', 'Min.', 'Tipo'];
-    $formatos = ['fecha', 'entero', 'texto', 'texto', 'texto', 'texto', 'entero', 'texto'];
+    $columnas = ['Fecha', 'Jornada / fase', 'Encuentro', 'Equipo', '#', 'Jugador', 'Min.', 'Tipo'];
+    $formatos = ['fecha', 'texto', 'texto', 'texto', 'texto', 'texto', 'entero', 'texto'];
     if ($basket) {
         $columnas[] = 'Puntos';
         $formatos[] = 'entero';
@@ -399,13 +399,13 @@ function reporte_resultados(array $f, array $d): array
         }
         $jugados += $jugado ? 1 : 0;
         $filas[] = [
-            (int) ($p['jornada'] ?? 0),
-            (string) (partido_nombre_fase($p) ?: (FASES_LABEL['grupos'] ?? '')),
+            partido_etiqueta($p),
+            (string) (FASES_LABEL[$p['fase'] ?? 'grupos'] ?? ''),
             (string) $p['fecha'],
             (string) ($p['hora'] ?? ''),
             (string) ($p['cancha'] ?? ''),
             (string) ($d['equipos'][$local]['nombre'] ?? '?'),
-            $jugado ? (int) $p['marcador_local'] . ' - ' . (int) $p['marcador_visitante'] : 'vs',
+            $jugado ? partido_resultado_texto($p) : 'vs',
             (string) ($d['equipos'][$visita]['nombre'] ?? '?'),
             $jugado ? (!empty($p['por_default']) ? 'Jugado (W.O.)' : 'Jugado') : 'Por jugar',
         ];
@@ -415,8 +415,8 @@ function reporte_resultados(array $f, array $d): array
         'titulo' => 'Reporte de resultados',
         'secciones' => [[
             'titulo' => count($filas) . ' encuentros · ' . $jugados . ' jugados',
-            'columnas' => ['Jornada', 'Fase', 'Fecha', 'Hora', 'Cancha', 'Local', 'Resultado', 'Visitante', 'Estado'],
-            'formatos' => ['entero', 'texto', 'fecha', 'texto', 'texto', 'texto', 'texto', 'texto', 'texto'],
+            'columnas' => ['Encuentro', 'Fase', 'Fecha', 'Hora', 'Cancha', 'Local', 'Resultado', 'Visitante', 'Estado'],
+            'formatos' => ['texto', 'texto', 'fecha', 'texto', 'texto', 'texto', 'texto', 'texto', 'texto'],
             'filas' => $filas,
             'pie' => null,
         ]],

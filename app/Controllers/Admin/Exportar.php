@@ -62,14 +62,14 @@ foreach (calcular_goleadores($eventos, $jugadores, $equiposPorId, $deporte) as $
 $hojas['Goleadores'] = $filas;
 
 // ---------- Encuentros ----------
-$filas = [['Jornada', 'Fase', 'Fecha', 'Hora', 'Cancha', 'Local', 'Visitante', 'Marcador local', 'Marcador visitante', 'Estado']];
+$filas = [['Encuentro', 'Fase', 'Fecha', 'Hora', 'Cancha', 'Local', 'Visitante', 'Marcador local', 'Marcador visitante', 'Penales local', 'Penales visitante', 'Estado']];
 $ordenados = $partidos;
 usort($ordenados, fn($a, $b) => strcmp((string) $a['fecha'] . $a['hora'], (string) $b['fecha'] . $b['hora']));
 foreach ($ordenados as $p) {
     $jugado = ($p['estado'] ?? '') === 'jugado';
     $filas[] = [
-        (int) ($p['jornada'] ?? 0),
-        (string) (partido_nombre_fase($p) ?: (FASES_LABEL['grupos'] ?? '')),
+        partido_etiqueta($p),
+        (string) (FASES_LABEL[$p['fase'] ?? 'grupos'] ?? ''),
         (string) ($p['fecha'] ?? ''),
         (string) ($p['hora'] ?? ''),
         (string) ($p['cancha'] ?? ''),
@@ -77,6 +77,9 @@ foreach ($ordenados as $p) {
         (string) ($equiposPorId[(int) $p['equipo_visitante']]['nombre'] ?? ''),
         $jugado ? (int) $p['marcador_local'] : null,
         $jugado ? (int) $p['marcador_visitante'] : null,
+        // Definición por penales (fase final empatada); vacío si no hubo.
+        partido_penales($p)[0] ?? null,
+        partido_penales($p)[1] ?? null,
         // El W.O. se marca aquí: en la tabla cuenta igual, pero quien revise el archivo
         // tiene que poder distinguir un 3-0 jugado de uno reglamentario.
         $jugado ? (!empty($p['por_default']) ? 'Jugado (W.O.)' : 'Jugado') : 'Programado',
@@ -87,9 +90,9 @@ $hojas['Encuentros'] = $filas;
 // ---------- Sanciones ----------
 $jornadaDePartido = [];
 foreach ($partidos as $p) {
-    $jornadaDePartido[(int) $p['id']] = (int) ($p['jornada'] ?? 0);
+    $jornadaDePartido[(int) $p['id']] = partido_etiqueta($p);
 }
-$filas = [['Fecha', 'Jornada', 'Jugador', 'Equipo', 'Tarjeta', 'Monto (' . $moneda . ')', 'Estado', 'Nota']];
+$filas = [['Fecha', 'Encuentro', 'Jugador', 'Equipo', 'Tarjeta', 'Monto (' . $moneda . ')', 'Estado', 'Nota']];
 foreach (sanciones_listar($torneo['id']) as $s) {
     $jug = $jugadoresPorId[(int) $s['jugador_id']] ?? null;
     $filas[] = [

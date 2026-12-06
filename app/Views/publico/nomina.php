@@ -50,7 +50,7 @@ $casilla = '<span style="display:inline-block;width:14px;height:14px;border:1.5p
             <?php continue; endif; ?>
             <a href="<?= url_copa('nomina.php?id=' . (int) $equipo['id'] . '&partido=' . (int) $pp['id']) ?>"
                class="btn btn-sm rounded-pill px-3 <?= $partidoHoja && (int) $partidoHoja['id'] === (int) $pp['id'] ? 'btn-degradado' : 'btn-outline-luz' ?>"
-               title="<?= e(partido_nombre_fase($pp) !== '' ? partido_nombre_fase($pp) : 'Jornada ' . (int) ($pp['jornada'] ?? 0)) ?><?= $yaJugado ? ' · ya jugado' : '' ?>">
+               title="<?= e(partido_etiqueta($pp)) ?><?= $yaJugado ? ' · ya jugado' : '' ?>">
                 <?php if ($yaJugado): ?><i class="bi bi-check2 me-1"></i><?php endif; ?>
                 <?= e(formatear_fecha_corta((string) $pp['fecha'])) ?>
                 <?php if ($rivalPP !== null): ?>

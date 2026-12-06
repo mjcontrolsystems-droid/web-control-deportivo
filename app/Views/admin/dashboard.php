@@ -310,7 +310,7 @@
             <div class="d-flex flex-column gap-2">
                 <?php foreach ($ultimosJugados as $uj): $l = $equiposPorId[$uj['equipo_local']] ?? null; $v = $equiposPorId[$uj['equipo_visitante']] ?? null; ?>
                 <div class="d-flex align-items-center justify-content-between gap-2 fila-clicable rounded-3 px-2 py-1" data-href="<?= e(url('admin/partido_eventos.php?partido_id=' . (int) $uj['id'])) ?>">
-                    <span class="small text-truncate"><?= e($l['nombre'] ?? '') ?> <strong><?= (int) $uj['marcador_local'] ?>-<?= (int) $uj['marcador_visitante'] ?></strong> <?= e($v['nombre'] ?? '') ?></span>
+                    <span class="small text-truncate"><?= e($l['nombre'] ?? '') ?> <strong><?= e(partido_resultado_texto($uj)) ?></strong> <?= e($v['nombre'] ?? '') ?></span>
                     <span class="small text-muted text-nowrap"><?= e(formatear_fecha_corta((string) $uj['fecha'])) ?> <i class="bi bi-arrow-right ms-1"></i></span>
                 </div>
                 <?php endforeach; ?>

@@ -3106,3 +3106,9 @@ form[data-planilla].con-cambios .planilla-guardar { background: #fff8e6; border-
     border-radius: 999px;
     padding: .15rem .6rem;
 }
+
+/* Definición por penales en la ficha del partido (fases finales). */
+.penales-ficha { border-top: 1px dashed #dbe2ec; padding-top: .9rem; }
+.penales-input { width: 4.2rem; font-weight: 800; font-size: 1.05rem; }
+.penales-nombre { max-width: 9rem; }
+.marcador-penales { font-size: .8rem; letter-spacing: .02em; }

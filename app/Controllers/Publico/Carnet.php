@@ -50,7 +50,7 @@ if ($proximo !== null) {
         $motivos[] = 'Suspendido: ' . $suspendidos[(int) $jugador['id']]['detalle'] . '.';
     }
     if (torneo_cobra_multas($torneo) && torneo_bloquea_morosos($torneo)) {
-        $deudas = sanciones_deuda_vigente_para_jornada($torneo['id'], $partidos, (int) ($proximo['jornada'] ?? 0));
+        $deudas = sanciones_deuda_vigente_para_partido($torneo['id'], $partidos, $proximo);
         if (isset($deudas[(int) $jugador['id']])) {
             $motivos[] = 'Tiene ' . sancion_monto_texto($torneo, $deudas[(int) $jugador['id']]['total']) . ' en multas pendientes.';
         }

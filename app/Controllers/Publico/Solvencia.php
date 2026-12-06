@@ -41,10 +41,47 @@ if ($jornadaElegida === 0 || !isset($jornadas[$jornadaElegida])) {
     }
 }
 
+// Fases finales (semifinal, final, partidos de ubicación): no son de ninguna jornada,
+// así que se eligen por DÍA. Sin esto, en semis no había forma de revisar quién no
+// puede jugar. Se abre sola la primera fecha pendiente cuando ya no quedan jornadas.
+$diasFinales = array_values(array_unique(array_map(
+    fn($p) => (string) $p['fecha'],
+    array_filter($partidos, fn($p) => ($p['fase'] ?? 'grupos') !== 'grupos' && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($p['fecha'] ?? '')))
+)));
+sort($diasFinales);
+$fechaElegida = in_array((string) ($_GET['fecha'] ?? ''), $diasFinales, true) ? (string) $_GET['fecha'] : null;
+$quedanJornadas = false;
+foreach ($jornadas as $lista) {
+    if (array_filter($lista, fn($p) => ($p['estado'] ?? '') === 'programado')) {
+        $quedanJornadas = true;
+        break;
+    }
+}
+if ($fechaElegida === null && !isset($_GET['jornada']) && !$quedanJornadas) {
+    foreach ($diasFinales as $dia) {
+        if (array_filter($partidos, fn($p) => (string) $p['fecha'] === $dia && ($p['fase'] ?? 'grupos') !== 'grupos' && ($p['estado'] ?? '') === 'programado')) {
+            $fechaElegida = $dia;
+            break;
+        }
+    }
+}
+$encuentrosElegidos = $jornadas[$jornadaElegida] ?? [];
+if ($fechaElegida !== null) {
+    $encuentrosElegidos = array_values(array_filter($partidos, fn($p) => (string) $p['fecha'] === $fechaElegida && ($p['fase'] ?? 'grupos') !== 'grupos'));
+    usort($encuentrosElegidos, fn($a, $b) => strcmp((string) $a['hora'], (string) $b['hora']));
+    $jornadaElegida = null;
+}
+$etiquetaElegida = $fechaElegida !== null
+    ? 'Fase final · ' . formatear_fecha_corta($fechaElegida)
+    : 'Jornada ' . (int) $jornadaElegida;
+
 // Deuda EXIGIBLE en esta jornada: solo multas de jornadas anteriores. La multa de la
 // jornada 2 se paga antes de la 3 — en la hoja de la 2 ese jugador todavía está limpio,
-// y marcarlo moroso retroactivamente en jornadas ya jugadas era falso.
-$deudaPorJugador = sanciones_deuda_vigente_para_jornada($torneo['id'], $partidos, (int) $jornadaElegida);
+// y marcarlo moroso retroactivamente en jornadas ya jugadas era falso. En un día de
+// fase final: multas de los días anteriores.
+$deudaPorJugador = $fechaElegida !== null
+    ? sanciones_filtrar_vigentes_antes_de(sanciones_listar($torneo['id'], SANCION_PENDIENTE), $partidos, $fechaElegida)
+    : sanciones_deuda_vigente_para_jornada($torneo['id'], $partidos, (int) $jornadaElegida);
 
 // Jugadores en deuda agrupados por equipo, ya listos para pintar.
 $morososPorEquipo = [];
@@ -63,7 +100,7 @@ foreach ($deudaPorJugador as $jugadorId => $info) {
 // Encuentros de esa jornada, cada uno con los morosos de ambos equipos: es lo que se
 // revisa antes del pitazo.
 $encuentros = [];
-foreach ($jornadas[$jornadaElegida] ?? [] as $p) {
+foreach ($encuentrosElegidos as $p) {
     $local = (int) $p['equipo_local'];
     $visitante = (int) $p['equipo_visitante'];
 
@@ -87,6 +124,7 @@ foreach ($jornadas[$jornadaElegida] ?? [] as $p) {
 
     $encuentros[] = [
         'partido' => $p,
+        'etapa' => partido_nombre_fase($p),
         'local' => $equiposPorId[$local] ?? null,
         'visitante' => $equiposPorId[$visitante] ?? null,
         'morosos_local' => $morososPorEquipo[$local] ?? [],
@@ -120,6 +158,9 @@ vista_publica('publico/solvencia', compact(
     'equiposPorId',
     'jornadaElegida',
     'jornadas',
+    'diasFinales',
+    'fechaElegida',
+    'etiquetaElegida',
     'morososPorEquipo',
     'pagina_activa',
     'titulo_pagina',

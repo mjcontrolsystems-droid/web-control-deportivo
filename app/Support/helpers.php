@@ -270,6 +270,10 @@ HTML;
     // equipo terminaba dibujado DEBAJO del otro. Estas dos filas jamás deben partirse.
     // Voleibol: el detalle de los sets va debajo del marcador ("25-20 · 22-25").
     $setsHtml = ($p['sets'] ?? '') !== '' ? '<div class="small text-muted text-center">' . e(voleibol_texto_sets($p)) . '</div>' : '';
+    // Fase final empatada y definida por penales: "(4-3 pen.)" debajo del marcador.
+    if (partido_texto_penales($p) !== '') {
+        $setsHtml .= '<div class="small fw-semibold text-center">' . e(partido_texto_penales($p)) . '</div>';
+    }
     $marcadorDisplay = <<<HTML
 <div class="d-flex flex-column align-items-center">
 <div class="d-flex flex-nowrap align-items-center gap-2" title="El marcador se calcula desde los {$txtAnotaciones} registrados en Eventos">

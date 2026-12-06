@@ -36,6 +36,8 @@ require_once __DIR__ . '/../app/Support/seguridad.php';
 require_once __DIR__ . '/../app/Support/disciplina.php';
 require_once __DIR__ . '/../app/Support/helpers.php';
 require_once __DIR__ . '/../app/Support/mensaje.php';
+require_once __DIR__ . '/../app/Support/eliminacion.php';
+require_once __DIR__ . '/../app/Support/podio.php';
 if (!defined('LIMITE_TORNEOS_POR_DEFECTO')) {
     define('LIMITE_TORNEOS_POR_DEFECTO', 1);
 }
@@ -928,6 +930,30 @@ $pVig = [['id' => 1, 'fecha' => '2026-11-29'], ['id' => 2, 'fecha' => '2026-12-0
 $sVig = [['jugador_id' => 7, 'partido_id' => 1, 'monto' => 20], ['jugador_id' => 7, 'partido_id' => 2, 'monto' => 35], ['jugador_id' => 8, 'partido_id' => 99, 'monto' => 10]];
 check('multa de días anteriores sí se cobra, la del mismo día no', sanciones_filtrar_vigentes_antes_de($sVig, $pVig, '2026-12-05')[7]['total'] ?? null, 20.0);
 check('multa de partido no encontrado se cobra', isset(sanciones_filtrar_vigentes_antes_de($sVig, $pVig, '2026-12-05')[8]), true);
+
+// ---------------------------------------------------------------------------
+// Nombre de un encuentro en cualquier pantalla (nunca "Jornada N" en fase final)
+// ---------------------------------------------------------------------------
+check('temporada regular: Jornada N', partido_etiqueta(['fase' => 'grupos', 'jornada' => 7]), 'Jornada 7');
+check('semifinal con jornada interna 16: Semifinal', partido_etiqueta(['fase' => 'semifinal', 'jornada' => 16]), 'Semifinal');
+check('final', partido_etiqueta(['fase' => 'final', 'jornada' => 17, 'etiqueta' => '']), 'Final');
+check('ubicación con nombre propio', partido_etiqueta(['fase' => 'ubicacion', 'jornada' => 16, 'etiqueta' => 'Partido A cuadrangular']), 'Partido A cuadrangular');
+check('sin fase (datos viejos) = temporada regular', partido_etiqueta(['jornada' => 3]), 'Jornada 3');
+
+// ---------------------------------------------------------------------------
+// Penales en fases finales
+// ---------------------------------------------------------------------------
+$semiPen = ['fase' => 'semifinal', 'estado' => 'jugado', 'equipo_local' => 1, 'equipo_visitante' => 2, 'marcador_local' => 2, 'marcador_visitante' => 2, 'penales_local' => 3, 'penales_visitante' => 4];
+check('empate con penales: gana el visitante', partido_ganador_lado($semiPen), 'visitante');
+check('texto del resultado', partido_resultado_texto($semiPen), '2 - 2 (3-4 pen.)');
+check('empate sin penales: sin ganador', partido_ganador_lado(['fase' => 'semifinal', 'marcador_local' => 1, 'marcador_visitante' => 1]), null);
+check('si no fue empate mandan los goles (penales ignorados)', partido_ganador_lado(['fase' => 'final', 'marcador_local' => 3, 'marcador_visitante' => 1, 'penales_local' => 0, 'penales_visitante' => 5]), 'local');
+check('penales en temporada regular no cuentan', partido_penales(['fase' => 'grupos', 'marcador_local' => 1, 'marcador_visitante' => 1, 'penales_local' => 5, 'penales_visitante' => 4]), null);
+check('ubicación (5.º lugar) también por penales', partido_ganador_lado(['fase' => 'ubicacion', 'marcador_local' => 0, 'marcador_visitante' => 0, 'penales_local' => 5, 'penales_visitante' => 4]), 'local');
+$eqPen = [1 => ['id' => 1, 'nombre' => 'A'], 2 => ['id' => 2, 'nombre' => 'B']];
+$resPen = eliminacion_resultado_ronda([$semiPen + ['id' => 9]], 'semifinal', $eqPen);
+check('cuadro: pasa el ganador de los penales', [array_column($resPen['ganadores'], 'nombre'), $resPen['empatados']], [['B'], []]);
+check('podio: campeón por penales en la final', array_column(podio_ganador_y_perdedor(['fase' => 'final'] + $semiPen, $eqPen), 'nombre'), ['B', 'A']);
 
 // ---------------------------------------------------------------------------
 echo "\n============================\n";

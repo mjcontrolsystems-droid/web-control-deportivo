@@ -29,10 +29,14 @@
 
         <?php else: ?>
 
-        <?php if (!empty($jornadas)): ?>
+        <?php if (!empty($jornadas) || !empty($diasFinales)): ?>
         <div class="d-flex flex-wrap gap-2 mb-4 justify-content-center">
             <?php foreach (array_keys($jornadas) as $numero): ?>
-            <a href="<?= url_copa('solvencia.php?jornada=' . (int) $numero) ?>" class="btn btn-sm rounded-pill px-3 <?= $jornadaElegida === (int) $numero ? 'btn-degradado' : 'btn-outline-secondary' ?>">Jornada <?= (int) $numero ?></a>
+            <a href="<?= url_copa('solvencia.php?jornada=' . (int) $numero) ?>" class="btn btn-sm rounded-pill px-3 <?= $fechaElegida === null && $jornadaElegida === (int) $numero ? 'btn-degradado' : 'btn-outline-secondary' ?>">Jornada <?= (int) $numero ?></a>
+            <?php endforeach; ?>
+            <?php // Fases finales: un botón por día (semis y ubicación el mismo sábado, etc.). ?>
+            <?php foreach ($diasFinales as $dia): ?>
+            <a href="<?= url_copa('solvencia.php?fecha=' . $dia) ?>" class="btn btn-sm rounded-pill px-3 <?= $fechaElegida === $dia ? 'btn-degradado' : 'btn-outline-secondary' ?>"><i class="bi bi-trophy me-1"></i><?= e(formatear_fecha_corta($dia)) ?></a>
             <?php endforeach; ?>
         </div>
         <?php endif; ?>
@@ -56,7 +60,7 @@
         <div class="card-suave p-3 mb-3">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                 <span class="fw-semibold"><?= e($en['local']['nombre'] ?? '?') ?> vs <?= e($en['visitante']['nombre'] ?? '?') ?></span>
-                <span class="small text-muted"><i class="bi bi-calendar3 me-1"></i><?= e(formatear_fecha_larga($en['partido']['fecha'])) ?> · <?= e($en['partido']['hora']) ?></span>
+                <span class="small text-muted"><?php if ($en['etapa'] !== ''): ?><span class="partido-etiqueta me-2"><i class="bi bi-trophy me-1"></i><?= e($en['etapa']) ?></span><?php endif; ?><i class="bi bi-calendar3 me-1"></i><?= e(formatear_fecha_larga($en['partido']['fecha'])) ?> · <?= e($en['partido']['hora']) ?></span>
             </div>
 
             <div class="row g-3">
@@ -106,11 +110,11 @@
     <div class="ficha-titulo">
         <?= escudo_reporte($torneo) ?>
         <h2><?= e($torneo['nombre']) ?></h2>
-        <p>Jugadores NO habilitados · Jornada <?= (int) $jornadaElegida ?></p>
+        <p>Jugadores NO habilitados · <?= e($etiquetaElegida) ?></p>
     </div>
 
     <?php foreach ($encuentros as $en): ?>
-    <h3><?= e($en['local']['nombre'] ?? '?') ?> vs <?= e($en['visitante']['nombre'] ?? '?') ?> — <?= e(formatear_fecha_larga($en['partido']['fecha'])) ?> <?= e($en['partido']['hora']) ?></h3>
+    <h3><?= $en['etapa'] !== '' ? e($en['etapa']) . ': ' : '' ?><?= e($en['local']['nombre'] ?? '?') ?> vs <?= e($en['visitante']['nombre'] ?? '?') ?> — <?= e(formatear_fecha_larga($en['partido']['fecha'])) ?> <?= e($en['partido']['hora']) ?></h3>
     <table class="ficha-tabla">
         <thead>
             <tr><th style="width:28%;">Equipo</th><th>Jugador</th><th style="width:30%;">Motivo</th><th style="width:14%;">Pagó</th></tr>

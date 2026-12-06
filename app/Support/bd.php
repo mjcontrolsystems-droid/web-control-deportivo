@@ -8,7 +8,7 @@ const TABLAS_SINGLETON = ['organizador'];
 
 const COLUMNAS_POR_TABLA = [
     'equipos' => ['id', 'torneo_id', 'nombre', 'ciudad', 'sede', 'entrenador', 'fundacion', 'color_primario', 'color_secundario', 'logo', 'descripcion', 'grupo', 'cabeza_serie', 'siglas'],
-    'partidos' => ['id', 'torneo_id', 'jornada', 'equipo_local', 'equipo_visitante', 'fecha', 'hora', 'cancha', 'estado', 'marcador_local', 'marcador_visitante', 'fase', 'arbitro', 'observaciones', 'por_default', 'cronometro_estado', 'cronometro_inicio', 'cronometro_segundos', 'cronometro_periodo', 'cronometro_extra_min', 'sets', 'etiqueta'],
+    'partidos' => ['id', 'torneo_id', 'jornada', 'equipo_local', 'equipo_visitante', 'fecha', 'hora', 'cancha', 'estado', 'marcador_local', 'marcador_visitante', 'fase', 'arbitro', 'observaciones', 'por_default', 'cronometro_estado', 'cronometro_inicio', 'cronometro_segundos', 'cronometro_periodo', 'cronometro_extra_min', 'sets', 'etiqueta', 'penales_local', 'penales_visitante'],
     'patrocinadores' => ['id', 'torneo_id', 'nombre', 'nivel', 'url', 'logo', 'orden'],
     'comentarios' => ['id', 'torneo_id', 'mensaje', 'fecha', 'leido'],
     'jugadores' => ['id', 'torneo_id', 'equipo_id', 'dorsal', 'nombre', 'activo', 'posicion', 'foto',
@@ -594,6 +594,9 @@ function db_migrar_automatico(): void
 
         // Nombre propio de un encuentro de fase final ("Partido A (5.º vs 8.º)").
         $pdo->exec("ALTER TABLE partidos ADD COLUMN IF NOT EXISTS etiqueta TEXT NOT NULL DEFAULT ''");
+        // Definición por penales de un encuentro de fase final que terminó empatado.
+        $pdo->exec('ALTER TABLE partidos ADD COLUMN IF NOT EXISTS penales_local INTEGER');
+        $pdo->exec('ALTER TABLE partidos ADD COLUMN IF NOT EXISTS penales_visitante INTEGER');
 
         // Limpiezas de tarjetas (ver schema.sql).
         $pdo->exec("CREATE TABLE IF NOT EXISTS disciplina_cortes (

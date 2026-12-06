@@ -132,6 +132,12 @@
                                 $ajenos = (int) ($esLocal ? $pa['marcador_visitante'] : $pa['marcador_local']);
                                 $resultado = $propios . '-' . $ajenos;
                                 $claseRes = $propios > $ajenos ? 'res-gano' : ($propios < $ajenos ? 'res-perdio' : 'res-empato');
+                                // Empate definido por penales: gana/pierde según la tanda.
+                                if ($propios === $ajenos && ($penJ = partido_penales($pa)) !== null) {
+                                    [$penPropios, $penAjenos] = $esLocal ? $penJ : [$penJ[1], $penJ[0]];
+                                    $resultado .= ' (' . $penPropios . '-' . $penAjenos . ' pen.)';
+                                    $claseRes = $penPropios > $penAjenos ? 'res-gano' : 'res-perdio';
+                                }
                             }
                             // Minutos (fútbol) o tipo de canasta (basket): chips cortos.
                             $chips = [];
@@ -209,7 +215,7 @@
                                     : ($equiposPorId[(int) $pMulta['equipo_local']]['nombre'] ?? '');
                                 ?>
                                 <span class="text-muted small d-block">
-                                    Jornada <?= (int) ($pMulta['jornada'] ?? 0) ?>
+                                    <?= e(partido_etiqueta($pMulta)) ?>
                                     · <?= e(formatear_fecha_corta((string) $pMulta['fecha'])) ?>
                                     <?= $rivalMulta !== '' ? ' · vs ' . e($rivalMulta) : '' ?>
                                 </span>

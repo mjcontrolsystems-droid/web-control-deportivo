@@ -101,13 +101,13 @@ function podio_ganador_y_perdedor(array $partido, array $equiposPorId): array
         return [null, null];
     }
 
-    $ml = (int) ($partido['marcador_local'] ?? 0);
-    $mv = (int) ($partido['marcador_visitante'] ?? 0);
-    if ($ml === $mv) {
+    // Marcador y, si fue empate, penales (partido_ganador_lado).
+    $lado = partido_ganador_lado($partido);
+    if ($lado === null) {
         return [null, null];
     }
 
-    return $ml > $mv ? [$local, $visitante] : [$visitante, $local];
+    return $lado === 'local' ? [$local, $visitante] : [$visitante, $local];
 }
 
 /**

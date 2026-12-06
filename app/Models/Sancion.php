@@ -195,6 +195,19 @@ function sanciones_deuda_vigente_para_jornada(int $torneoId, array $partidos, in
 }
 
 /**
+ * Deuda exigible PARA UN ENCUENTRO concreto, de cualquier fase. Es la que deben usar
+ * nómina, carnet, ficha del partido, solvencia y panel: en temporada regular cuenta lo
+ * de jornadas anteriores; en fases finales (sin jornada real) lo de días anteriores.
+ */
+function sanciones_deuda_vigente_para_partido(int $torneoId, array $partidos, array $partido): array
+{
+    if (($partido['fase'] ?? 'grupos') === 'grupos') {
+        return sanciones_deuda_vigente_para_jornada($torneoId, $partidos, (int) ($partido['jornada'] ?? 0));
+    }
+    return sanciones_filtrar_vigentes_antes_de(sanciones_listar($torneoId, SANCION_PENDIENTE), $partidos, (string) ($partido['fecha'] ?? ''));
+}
+
+/**
  * Deuda exigible para los partidos de un DÍA (mensaje del día en fases finales, donde
  * no hay jornada): las multas de partidos de fechas anteriores. Las de ese mismo día
  * todavía no vencen, igual que en la regla por jornada.

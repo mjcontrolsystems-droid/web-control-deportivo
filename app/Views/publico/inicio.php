@@ -53,7 +53,9 @@
                 <?php
                 $jornadaConResultados = 0;
                 foreach ($partidos as $pStat) {
-                    if (($pStat['estado'] ?? '') === 'jugado') {
+                    // Solo temporada regular: las fases finales llevan un número de jornada
+                    // interno que no existe en el calendario por jornadas.
+                    if (($pStat['estado'] ?? '') === 'jugado' && ($pStat['fase'] ?? 'grupos') === 'grupos') {
                         $jornadaConResultados = max($jornadaConResultados, (int) ($pStat['jornada'] ?? 0));
                     }
                 }
@@ -289,7 +291,7 @@
                     <h2 class="mb-0">Últimos marcadores</h2>
                 </div>
                 <div class="d-flex flex-column gap-3">
-                    <?php foreach ($resultados as $p): $local = $equiposPorId[$p['equipo_local']]; $visit = $equiposPorId[$p['equipo_visitante']]; $ganoLocal = $p['marcador_local'] > $p['marcador_visitante']; ?>
+                    <?php foreach ($resultados as $p): $local = $equiposPorId[$p['equipo_local']]; $visit = $equiposPorId[$p['equipo_visitante']]; $ganoLocal = partido_ganador_lado($p) === 'local'; ?>
                     <div class="partido-card fila-clicable" data-href="<?= e(url_copa('partido.php?id=' . (int) $p['id'])) ?>">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <?php // La jornada lleva al calendario de esa jornada; el resto de la tarjeta abre el partido. ?>
@@ -301,7 +303,7 @@
                                 <?= logo_equipo($local, 52) ?>
                                 <span class="nombre <?= $ganoLocal ? 'text-success' : '' ?>"><?= e($local['nombre']) ?></span>
                             </div>
-                            <div class="marcador"><?= $p['marcador_local'] ?> - <?= $p['marcador_visitante'] ?></div>
+                            <div class="marcador"><?= $p['marcador_local'] ?> - <?= $p['marcador_visitante'] ?><?php if (partido_texto_penales($p) !== ''): ?><div class="small fw-semibold"><?= e(partido_texto_penales($p)) ?></div><?php endif; ?></div>
                             <div class="equipo-col">
                                 <?= logo_equipo($visit, 52) ?>
                                 <span class="nombre <?= !$ganoLocal ? 'text-success' : '' ?>"><?= e($visit['nombre']) ?></span>
