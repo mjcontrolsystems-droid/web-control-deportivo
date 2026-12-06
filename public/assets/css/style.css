@@ -3112,3 +3112,9 @@ form[data-planilla].con-cambios .planilla-guardar { background: #fff8e6; border-
 .penales-input { width: 4.2rem; font-weight: 800; font-size: 1.05rem; }
 .penales-nombre { max-width: 9rem; }
 .marcador-penales { font-size: .8rem; letter-spacing: .02em; }
+
+/* Ventana "Armar …" (cruces de eliminación con fecha, hora y cancha) */
+.armar-cruce{border:1px solid var(--bs-border-color);border-radius:1rem;padding:.75rem}
+.armar-equipos{display:flex;align-items:center;gap:.5rem;min-width:0}
+.armar-equipos.invertido{flex-direction:row-reverse;justify-content:flex-end}
+.armar-equipo{display:flex;align-items:center;gap:.35rem;min-width:0;font-weight:600}

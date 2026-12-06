@@ -597,12 +597,9 @@
                     <?php endif; ?>
                 </p>
             </div>
-            <form method="post" class="d-flex align-items-center gap-2 flex-wrap" data-confirm="Se van a crear los encuentros de <?= e($tituloPaso) ?> con las posiciones de ahora mismo. ¿Continuamos?">
-                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                <input type="hidden" name="accion" value="armar_cruces">
-                <?php if (!$pasoEliminacion['listo']): ?>
-                <input type="hidden" name="aun_faltan" value="1">
-                <?php endif; ?>
+            <?php // El botón ya no crea nada de golpe: abre la ventana "Armar …" (abajo) con los
+                  // cruces propuestos para elegir fecha, hora y cancha de cada partido. ?>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
                 <?php // Cuántos entran al cuadro. Solo se pregunta en la primera ronda de
                       // una liga con fase final: en grupos ya está en la configuración. ?>
                 <?php if ($conSelector): ?>
@@ -613,9 +610,18 @@
                     <?php endforeach; ?>
                 </select>
                 <?php endif; ?>
-                <button type="submit" class="btn btn-degradado rounded-pill px-3"><i class="bi bi-diagram-2 me-1"></i>Armar <span data-fase-boton><?= e(mb_strtolower($tituloPaso)) ?></span></button>
-            </form>
+                <?php if ($propuestaRonda !== null && !isset($propuestaRonda['error'])): ?>
+                <button type="button" class="btn btn-degradado rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalArmarRonda"><i class="bi bi-diagram-2 me-1"></i>Armar <span data-fase-boton><?= e(mb_strtolower($tituloPaso)) ?></span></button>
+                <?php else: ?>
+                <button type="button" class="btn btn-degradado rounded-pill px-3" disabled title="<?= e($propuestaRonda['error'] ?? $pasoEliminacion['motivo']) ?>"><i class="bi bi-diagram-2 me-1"></i>Armar <span data-fase-boton><?= e(mb_strtolower($tituloPaso)) ?></span></button>
+                <?php endif; ?>
+            </div>
         </div>
+
+        <?php if (isset($propuestaRonda['error'])): ?>
+        <div class="alert alert-warning rounded-4 border-0 small mt-3 mb-0"><i class="bi bi-exclamation-triangle-fill me-1"></i><?= e($propuestaRonda['error']) ?></div>
+        <?php endif; ?>
+
 
         <?php if ($conSelector): ?>
         <?php // Guarda la elección apenas se cambia el select (ver app.js), sin armar nada. ?>
@@ -821,5 +827,79 @@
     <?php if ($irA > 0): ?>
     <div data-ir-a="partido-<?= $irA ?>" class="d-none"></div>
     <?php endif; ?>
+
+    <?php // La ventana va aquí, fuera de la tarjeta "Sigue: …": dentro de ella quedaba
+          // recortada por el overflow de la tarjeta. ?>
+        <?php // ---------- Ventana "Armar …": los cruces con su fecha, hora y cancha ----------
+              // Sale con una sugerencia (el siguiente fin de semana, repartidos como la
+              // temporada regular), pero todo se puede cambiar aquí mismo antes de crear
+              // los encuentros. "Invertir" cambia quién es local. ?>
+        <?php if (isset($conSelector) && $propuestaRonda !== null && !isset($propuestaRonda['error'])): ?>
+        <?php $nombreRonda = FASES_LABEL[$propuestaRonda['fase']] ?? $tituloPaso; ?>
+        <div class="modal fade" id="modalArmarRonda" tabindex="-1" aria-labelledby="tituloArmarRonda" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
+                <form method="post" class="modal-content" data-un-envio>
+                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                    <input type="hidden" name="accion" value="armar_cruces">
+                    <input type="hidden" name="firma_cruces" value="<?= e($propuestaRonda['firma']) ?>">
+                    <?php if (!$pasoEliminacion['listo']): ?>
+                    <input type="hidden" name="aun_faltan" value="1">
+                    <?php endif; ?>
+                    <?php if ($conSelector): ?>
+                    <input type="hidden" name="clasifican" value="<?= (int) $clasificanElegido ?>">
+                    <?php endif; ?>
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="tituloArmarRonda"><i class="bi bi-diagram-2 me-1"></i>Armar <?= e(mb_strtolower($nombreRonda)) ?></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted mb-3">Elige el día, la hora y la cancha de cada partido. Ya vienen con una sugerencia; cámbiala si quieres. Con <i class="bi bi-arrow-left-right"></i> <strong>Invertir</strong> cambias quién es local.</p>
+                        <?php if (!empty($canchasCopa)): ?>
+                        <datalist id="canchasCopa"><?php foreach ($canchasCopa as $cancha): ?><option value="<?= e($cancha) ?>"><?php endforeach; ?></datalist>
+                        <?php endif; ?>
+                        <div class="d-flex flex-column gap-3">
+                            <?php foreach ($propuestaRonda['ubicados'] as $i => $u): ?>
+                            <div class="armar-cruce">
+                                <span class="badge rounded-pill text-bg-dark mb-2">Partido <?= $i + 1 ?></span>
+                                <div class="d-flex align-items-center gap-2 mb-2 flex-nowrap">
+                                    <div class="armar-equipos flex-grow-1" data-armar-equipos>
+                                        <span class="armar-equipo" data-armar-local><?= logo_equipo($u['cruce']['local'], 26) ?><span class="text-truncate"><?= e($u['cruce']['local']['nombre']) ?></span></span>
+                                        <span class="text-muted small fw-bold">vs</span>
+                                        <span class="armar-equipo" data-armar-visitante><?= logo_equipo($u['cruce']['visitante'], 26) ?><span class="text-truncate"><?= e($u['cruce']['visitante']['nombre']) ?></span></span>
+                                    </div>
+                                    <label class="btn btn-sm btn-outline-secondary mb-0 flex-shrink-0 text-nowrap" title="Invertir local y visitante">
+                                        <input type="checkbox" class="d-none" name="cruce_invertir[<?= $i ?>]" value="1" data-armar-invertir>
+                                        <i class="bi bi-arrow-left-right"></i><span class="d-none d-sm-inline ms-1">Invertir</span>
+                                    </label>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-7 col-md-4">
+                                        <label class="form-label small mb-1" for="cruceFecha<?= $i ?>">Fecha</label>
+                                        <input type="date" class="form-control form-control-sm" id="cruceFecha<?= $i ?>" name="cruce_fecha[<?= $i ?>]" value="<?= e($u['fecha']) ?>" required>
+                                    </div>
+                                    <div class="col-5 col-md-3">
+                                        <label class="form-label small mb-1" for="cruceHora<?= $i ?>">Hora</label>
+                                        <input type="time" class="form-control form-control-sm" id="cruceHora<?= $i ?>" name="cruce_hora[<?= $i ?>]" value="<?= e($u['hora']) ?>">
+                                    </div>
+                                    <div class="col-12 col-md-5">
+                                        <label class="form-label small mb-1" for="cruceCancha<?= $i ?>">Cancha</label>
+                                        <input type="text" class="form-control form-control-sm" id="cruceCancha<?= $i ?>" name="cruce_cancha[<?= $i ?>]" value="<?= e($u['cancha']) ?>" maxlength="80" <?= !empty($canchasCopa) ? 'list="canchasCopa"' : '' ?>>
+                                    </div>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php if (!$pasoEliminacion['listo']): ?>
+                        <div class="alert alert-warning small mt-3 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Todavía faltan partidos por jugar: los cruces se arman con las posiciones de ahora mismo.</div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-degradado rounded-pill px-4"><i class="bi bi-check2 me-1"></i>Crear <?= count($propuestaRonda['ubicados']) ?> encuentro<?= count($propuestaRonda['ubicados']) === 1 ? '' : 's' ?></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <?php endif; ?>
 
 <?php endif; ?>

@@ -14,6 +14,78 @@ requerir_permiso('partido_capturar');
 const PARTIDOS_ACCIONES_DE_DUENO = ['generar_fixture', 'borrar_desde_jornada', 'correr_calendario', 'armar_cruces', 'elegir_clasifican'];
 const PARTIDOS_ACCIONES_DE_ASISTENTE = ['guardar', 'eliminar', 'alternar_jugado', 'reordenar_jornada'];
 
+
+// Propuesta de la siguiente ronda del cuadro (semis, cuartos, final, tercer lugar): los
+// cruces y una fecha/hora/cancha sugeridas para cada uno. La usa la ventana "Armar …"
+// para mostrar qué se va a crear y dejar cambiar fecha, hora y cancha antes de confirmar,
+// y el POST para crear exactamente eso. Devuelve ['error' => …] si no se puede armar.
+$proponerRonda = function (array $paso, int $clasifican) use ($torneo, &$equipos, &$partidos, &$equiposPorId): array {
+    $avisos = [];
+    if ($paso['origen'] === null) {
+        // Primera ronda del cuadro: los clasificados salen de la tabla. En el formato
+        // de grupos hay una tabla por grupo y el cruce es 1° de uno contra 2° de otro;
+        // en liga con fase final hay una sola tabla y se usa la siembra clásica.
+        $eventosTorneo = eventos_de_torneo($torneo['id']);
+        if (torneo_tiene_grupos($torneo)) {
+            $resultado = grupos_cruces_eliminacion(
+                grupos_tablas($equipos, $partidos, $torneo, $eventosTorneo),
+                torneo_clasifican_por_grupo($torneo)
+            );
+        } else {
+            $resultado = eliminacion_cruces_desde_tabla(
+                calcular_tabla($equipos, $partidos, $torneo, $eventosTorneo),
+                $clasifican
+            );
+        }
+        $faseDestino = $resultado['fase'];
+        $cruces = $resultado['cruces'];
+        $avisos = $resultado['avisos'];
+    } else {
+        // Rondas siguientes: salen de la ronda anterior. El tercer lugar es el único
+        // que se arma con los PERDEDORES.
+        $resultadoRonda = eliminacion_resultado_ronda($partidos, $paso['origen'], $equiposPorId);
+        $faseDestino = $paso['fase'];
+        $labelOrigen = mb_strtolower(FASES_LABEL[$paso['origen']] ?? $paso['origen']);
+        $cruces = $faseDestino === 'tercer_lugar'
+            ? eliminacion_emparejar($resultadoRonda['perdedores'], 'Perdedores de ' . $labelOrigen)
+            : eliminacion_emparejar($resultadoRonda['ganadores'], 'Ganadores de ' . $labelOrigen);
+    }
+
+    if (empty($cruces)) {
+        return ['error' => 'No se pudieron armar los cruces. ' . (implode(' ', $avisos) ?: 'Revisa que haya suficientes equipos con partidos jugados.')];
+    }
+
+    // Si ya existen encuentros de esa fase se detiene: rearmarlos borraría fichas.
+    $yaExisten = array_values(array_filter($partidos, fn($p) => ($p['fase'] ?? '') === $faseDestino));
+    if (!empty($yaExisten)) {
+        return ['error' => 'Ya hay ' . count($yaExisten) . ' encuentros de ' . mb_strtolower(FASES_LABEL[$faseDestino] ?? $faseDestino) . '. Bórralos primero si quieres rearmar esa ronda.'];
+    }
+
+    // Sugerencia: el fin de semana siguiente al último encuentro que ya existe, repartidos
+    // con el mismo criterio que la temporada regular (días de juego, horas y canchas).
+    $ultima = '';
+    foreach ($partidos as $p) {
+        $ultima = max($ultima, (string) ($p['fecha'] ?? ''));
+    }
+    $tsCruces = strtotime('+1 day', (int) (strtotime($ultima ?: date('Y-m-d')) ?: time()));
+    $fechaCruces = date('Y-m-d', $tsCruces !== false ? $tsCruces : time());
+    $ubicados = array_values(calendario_ubicar_cruces(
+        $cruces,
+        $partidos,
+        calendario_config_del_torneo($torneo, $partidos),
+        $fechaCruces
+    ));
+
+    return [
+        'fase' => $faseDestino,
+        'cruces' => $cruces,
+        'avisos' => $avisos,
+        'ubicados' => $ubicados,
+        // Quién juega contra quién, en orden: si cambia, la ventana estaba desactualizada.
+        'firma' => implode(',', array_map(fn($u) => (int) $u['cruce']['local']['id'] . '-' . (int) $u['cruce']['visitante']['id'], $ubicados)),
+    ];
+};
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $accionPost = (string) ($_POST['accion'] ?? '');
     if (in_array($accionPost, PARTIDOS_ACCIONES_DE_DUENO, true)) {
@@ -198,68 +270,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirigir_con_mensaje(url('admin/partidos.php'), 'error', $paso['motivo']);
         }
 
-        $avisos = [];
-        if ($paso['origen'] === null) {
-            // Primera ronda del cuadro: los clasificados salen de la tabla. En el formato
-            // de grupos hay una tabla por grupo y el cruce es 1° de uno contra 2° de otro;
-            // en liga con fase final hay una sola tabla y se usa la siembra clásica.
-            $eventosTorneo = eventos_de_torneo($torneo['id']);
-            if (torneo_tiene_grupos($torneo)) {
-                $resultado = grupos_cruces_eliminacion(
-                    grupos_tablas($equipos, $partidos, $torneo, $eventosTorneo),
-                    torneo_clasifican_por_grupo($torneo)
-                );
-            } else {
-                $resultado = eliminacion_cruces_desde_tabla(
-                    calcular_tabla($equipos, $partidos, $torneo, $eventosTorneo),
-                    (int) ($_POST['clasifican'] ?? 4)
-                );
+        $propuesta = $proponerRonda($paso, (int) ($_POST['clasifican'] ?? 4));
+        if (isset($propuesta['error'])) {
+            redirigir_con_mensaje(url('admin/partidos.php'), 'error', $propuesta['error']);
+        }
+        $faseDestino = $propuesta['fase'];
+        $cruces = $propuesta['cruces'];
+        $avisos = $propuesta['avisos'];
+        $ubicados = $propuesta['ubicados'];
+
+        // Lo que el organizador eligió en la ventana "Armar …": fecha, hora y cancha de
+        // cada partido, y si se invierte local/visitante. La firma asegura que los cruces
+        // son los mismos que vio (si alguien cargó un resultado entretanto, se rechaza).
+        if (isset($_POST['cruce_fecha']) && is_array($_POST['cruce_fecha'])) {
+            if ((string) ($_POST['firma_cruces'] ?? '') !== $propuesta['firma']) {
+                redirigir_con_mensaje(url('admin/partidos.php'), 'error', 'Los cruces cambiaron mientras tenías la ventana abierta (se cargó o corrigió un resultado). Vuelve a abrir "Armar" y revísalos.');
             }
-            $faseDestino = $resultado['fase'];
-            $cruces = $resultado['cruces'];
-            $avisos = $resultado['avisos'];
-        } else {
-            // Rondas siguientes: salen de la ronda anterior. El tercer lugar es el único
-            // que se arma con los PERDEDORES.
-            $resultadoRonda = eliminacion_resultado_ronda($partidos, $paso['origen'], $equiposPorId);
-            $faseDestino = $paso['fase'];
-            $labelOrigen = mb_strtolower(FASES_LABEL[$paso['origen']] ?? $paso['origen']);
-
-            if ($faseDestino === 'tercer_lugar') {
-                $cruces = eliminacion_emparejar($resultadoRonda['perdedores'], 'Perdedores de ' . $labelOrigen);
-            } else {
-                $cruces = eliminacion_emparejar($resultadoRonda['ganadores'], 'Ganadores de ' . $labelOrigen);
+            foreach ($ubicados as $i => &$u) {
+                $fechaElegida = (string) ($_POST['cruce_fecha'][$i] ?? '');
+                $horaElegida = (string) ($_POST['cruce_hora'][$i] ?? '');
+                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaElegida) || strtotime($fechaElegida) === false) {
+                    redirigir_con_mensaje(url('admin/partidos.php'), 'error', 'Revisa la fecha del partido ' . ($i + 1) . '.');
+                }
+                if ($horaElegida !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $horaElegida)) {
+                    redirigir_con_mensaje(url('admin/partidos.php'), 'error', 'Revisa la hora del partido ' . ($i + 1) . '.');
+                }
+                $u['fecha'] = $fechaElegida;
+                $u['hora'] = $horaElegida;
+                $u['cancha'] = mb_substr(trim((string) ($_POST['cruce_cancha'][$i] ?? '')), 0, 80);
+                if (!empty($_POST['cruce_invertir'][$i])) {
+                    [$u['cruce']['local'], $u['cruce']['visitante']] = [$u['cruce']['visitante'], $u['cruce']['local']];
+                }
             }
+            unset($u);
+            // Ordenados por fecha y hora, como se van a jugar.
+            usort($ubicados, fn($a, $b) => strcmp($a['fecha'] . ' ' . $a['hora'], $b['fecha'] . ' ' . $b['hora']));
         }
-
-        if (empty($cruces)) {
-            redirigir_con_mensaje(url('admin/partidos.php'), 'error', 'No se pudieron armar los cruces. ' . (implode(' ', $avisos) ?: 'Revisa que haya suficientes equipos con partidos jugados.'));
-        }
-
-        // Si ya existen encuentros de esa fase se detiene: rearmarlos borraría fichas.
-        $yaExisten = array_values(array_filter($partidos, fn($p) => ($p['fase'] ?? '') === $faseDestino));
-        if (!empty($yaExisten)) {
-            redirigir_con_mensaje(url('admin/partidos.php'), 'error', 'Ya hay ' . count($yaExisten) . ' encuentros de ' . mb_strtolower(FASES_LABEL[$faseDestino] ?? $faseDestino) . '. Bórralos primero si quieres rearmar esa ronda.');
-        }
-
-        // Arrancan el fin de semana siguiente al último encuentro que ya existe.
-        $ultima = '';
-        foreach ($partidos as $p) {
-            $ultima = max($ultima, (string) ($p['fecha'] ?? ''));
-        }
-        $tsCruces = strtotime('+1 day', (int) (strtotime($ultima ?: date('Y-m-d')) ?: time()));
-        $fechaCruces = date('Y-m-d', $tsCruces !== false ? $tsCruces : time());
-
-        // Se reparten con el mismo criterio que la temporada regular: por días de juego,
-        // por parejas (los dos ganadores se cruzan después, así que descansan lo mismo) y
-        // con el turno para quien menos veces le ha tocado. Antes nacían todos el mismo
-        // día, sin hora y sin cancha, y había que acomodarlos a mano.
-        $ubicados = calendario_ubicar_cruces(
-            $cruces,
-            $partidos,
-            calendario_config_del_torneo($torneo, $partidos),
-            $fechaCruces
-        );
 
         // La jornada sigue la numeración de la copa en vez de volver a 1.
         $jornadaCruces = 1;
@@ -1011,6 +1057,14 @@ $gruposPendientes = $tieneGrupos
 $pasoEliminacion = !empty($fasesTorneo)
     ? eliminacion_siguiente_paso($torneo, $partidos, $equiposPorId)
     : ['fase' => null, 'label' => '', 'origen' => null, 'listo' => false, 'motivo' => ''];
+// Lo que mostraría la ventana "Armar …": cruces con fecha/hora/cancha sugeridas, para que
+// el organizador las cambie antes de crear nada. Con un empate sin penales no se propone.
+$propuestaRonda = null;
+if (!empty($pasoEliminacion['fase']) && !str_contains((string) $pasoEliminacion['motivo'], 'empatados')) {
+    $clasificanVista = ['final' => 2, 'semifinal' => 4, 'cuartos' => 8, 'octavos' => 16][$pasoEliminacion['fase']] ?? 4;
+    $propuestaRonda = $proponerRonda($pasoEliminacion, $clasificanVista);
+}
+$canchasCopa = array_values(array_filter(array_map('trim', (array) (calendario_config_del_torneo($torneo, $partidos)['canchas'] ?? []))));
 // Para el formulario: qué jornada saldría y hasta cuál se puede corregir a mano. La
 // automática real se recalcula al guardar con la fecha que se haya elegido; esta es solo
 // la que corresponde hoy, para mostrarla como referencia.
@@ -1044,6 +1098,8 @@ vista_admin('admin/partidos', compact(
     'errores',
     'gruposPendientes',
     'pasoEliminacion',
+    'propuestaRonda',
+    'canchasCopa',
     'previa',
     'tablasGrupo',
     'tieneGrupos',

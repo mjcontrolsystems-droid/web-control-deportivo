@@ -1412,3 +1412,15 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 });
+
+// Ventana "Armar …": el botón ⇄ invierte local y visitante (se ve al momento y se
+// envía como cruce_invertir[i]).
+document.addEventListener('change', function (ev) {
+    var caja = ev.target.closest ? ev.target.closest('[data-armar-invertir]') : null;
+    if (!caja) { return; }
+    var fila = caja.closest('.armar-cruce');
+    var equipos = fila ? fila.querySelector('[data-armar-equipos]') : null;
+    if (equipos) { equipos.classList.toggle('invertido', caja.checked); }
+    var boton = caja.closest('label');
+    if (boton) { boton.classList.toggle('active', caja.checked); }
+});
