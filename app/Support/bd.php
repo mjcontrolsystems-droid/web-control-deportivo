@@ -597,6 +597,15 @@ function db_migrar_automatico(): void
         // Definición por penales de un encuentro de fase final que terminó empatado.
         $pdo->exec('ALTER TABLE partidos ADD COLUMN IF NOT EXISTS penales_local INTEGER');
         $pdo->exec('ALTER TABLE partidos ADD COLUMN IF NOT EXISTS penales_visitante INTEGER');
+        // Quiénes compiten por la portería menos vencida (0 = todos, 4/8 = los N mejor
+        // clasificados). La primera vez que se crea la columna, el torneo de Somos Hall
+        // queda con 4, como dice su reglamento (Art. 2, inciso E); después lo decide el
+        // organizador en la configuración de la copa.
+        $yaExistia = (bool) $pdo->query("SELECT 1 FROM information_schema.columns WHERE table_name = 'torneos' AND column_name = 'porteria_alcance'")->fetchColumn();
+        $pdo->exec('ALTER TABLE torneos ADD COLUMN IF NOT EXISTS porteria_alcance INTEGER NOT NULL DEFAULT 0');
+        if (!$yaExistia) {
+            $pdo->exec("UPDATE torneos SET porteria_alcance = 4 WHERE nombre ILIKE '%somos hall%' OR subtitulo ILIKE '%somos hall%' OR nombre ILIKE '%exalumnos%' OR subtitulo ILIKE '%exalumnos%'");
+        }
         // Equipo que se fue a media competencia: no clasifica a la fase final.
         $pdo->exec('ALTER TABLE equipos ADD COLUMN IF NOT EXISTS retirado BOOLEAN NOT NULL DEFAULT FALSE');
 

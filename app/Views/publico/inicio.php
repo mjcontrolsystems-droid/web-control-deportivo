@@ -202,6 +202,9 @@
             <div>
                 <p class="eyebrow mb-1"><?= e($basketball ? 'Los que menos reciben' : 'Los menos vencidos') ?></p>
                 <h2 class="mb-0"><?= e($basketball ? 'Mejor defensa' : 'Portería menos vencida') ?></h2>
+                <?php if ((int) ($torneo['porteria_alcance'] ?? 0) > 0): ?>
+                <p class="small text-muted mb-0 mt-1">Compiten los <?= (int) $torneo['porteria_alcance'] ?> mejor clasificados de la tabla.</p>
+                <?php endif; ?>
             </div>
         </div>
         <div class="table-responsive">

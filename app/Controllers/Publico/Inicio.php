@@ -34,7 +34,12 @@ $topGoleadores = array_slice(calcular_goleadores($eventos, $jugadores, $equiposP
 // El premio defensivo: en fútbol la portería menos vencida, en basketball la mejor
 // defensa (misma cuenta: menos puntos recibidos por partido).
 // En voleibol no hay portería ni "puntos recibidos" comparables (se gana por sets): no aplica.
-$topPorterias = es_voleibol($deporte) ? [] : array_slice(calcular_porteria_menos_vencida($equiposPorId, $partidos, $jugadores), 0, 5);
+// Solo compiten los que diga el reglamento (todos, o los N mejor clasificados).
+$topPorterias = es_voleibol($deporte) ? [] : array_slice(
+    porteria_filtrar_alcance(calcular_porteria_menos_vencida($equiposPorId, $partidos, $jugadores), $torneo, $tabla),
+    0,
+    5
+);
 
 // Podio de cierre: solo si el organizador ya lo publicó. Se recalcula en vivo, así que si
 // corrige el marcador de la final el campeón cambia sin tener que volver a publicar.

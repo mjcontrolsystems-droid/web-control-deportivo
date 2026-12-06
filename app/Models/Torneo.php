@@ -28,7 +28,7 @@ const COLUMNAS_TORNEO = [
     'calendario_config',
     'aviso_activo', 'aviso_tipo', 'aviso_titulo', 'aviso_mensaje',
     'cuota_inscripcion', 'cuota_arbitraje', 'multas_al_equipo',
-    'inscripciones_abiertas',
+    'inscripciones_abiertas', 'porteria_alcance',
 ];
 
 /**
@@ -70,7 +70,7 @@ function db_parsear_array_pg(?string $valor): array
 
 function db_normalizar_torneo(array $fila): array
 {
-    foreach (['id', 'usuario_id', 'num_equipos', 'puntos_victoria', 'puntos_empate', 'puntos_derrota', 'duracion_periodo_min', 'vueltas', 'partidos_suspension_roja', 'amarillas_para_suspension', 'partidos_suspension_amarillas', 'num_grupos', 'clasifican_por_grupo'] as $col) {
+    foreach (['id', 'usuario_id', 'num_equipos', 'puntos_victoria', 'puntos_empate', 'puntos_derrota', 'duracion_periodo_min', 'vueltas', 'partidos_suspension_roja', 'amarillas_para_suspension', 'partidos_suspension_amarillas', 'num_grupos', 'clasifican_por_grupo', 'porteria_alcance'] as $col) {
         if (array_key_exists($col, $fila) && $fila[$col] !== null) {
             $fila[$col] = (int) $fila[$col];
         }
@@ -287,6 +287,8 @@ function torneos_guardar(array $datos, ?int $usuarioIdCreador = null): int
             $v = '{' . implode(',', (array) $v) . '}';
         } elseif (in_array($c, $columnasBooleanas, true)) {
             $v = !empty($v) ? 'true' : 'false';
+        } elseif ($c === 'porteria_alcance') {
+            $v = (int) ($v ?? 0); // NOT NULL: una copa nueva (o la demo) sin el dato = todos
         } elseif ($v === null) {
             // Las columnas de texto del esquema son NOT NULL DEFAULT '': una copa nueva que
             // todavía no tiene redes ni reglamento guarda cadena vacía, no NULL.

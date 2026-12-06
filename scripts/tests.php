@@ -990,6 +990,12 @@ check('choque: sin horas iguales no hay aviso', partidos_choques_horario([
     ['equipo_local' => 3, 'equipo_visitante' => 4, 'fecha' => '2026-12-13', 'hora' => '19:00', 'cancha' => 'Norte', 'estado' => 'programado'],
 ], $eqs), []);
 
+echo "\n== Portería menos vencida: quiénes compiten ==\n";
+$rk = [['equipo' => ['id' => 7]], ['equipo' => ['id' => 1]], ['equipo' => ['id' => 3]]];
+$tb = [['equipo' => ['id' => 1]], ['equipo' => ['id' => 2]], ['equipo' => ['id' => 3]], ['equipo' => ['id' => 4]], ['equipo' => ['id' => 7]]];
+check('alcance 0: compiten todos', count(porteria_filtrar_alcance($rk, ['porteria_alcance' => 0], $tb)), 3);
+check('alcance 4: el 5.º de la tabla queda fuera aunque reciba menos', array_map(fn($r) => $r['equipo']['id'], porteria_filtrar_alcance($rk, ['porteria_alcance' => 4], $tb)), [1, 3]);
+
 echo "\n============================\n";
 printf("%d pruebas, %d fallos\n", $pruebas, $fallos);
 echo $fallos === 0 ? "TODAS LAS PRUEBAS PASARON\n" : "HAY FALLOS - revisar antes de desplegar\n";

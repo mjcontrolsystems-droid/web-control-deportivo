@@ -208,6 +208,18 @@
                     </div>
                 </div>
             </div>
+            <?php // --- Premio de portería menos vencida: quiénes compiten ---
+                  // Cada reglamento lo dice distinto (Somos Hall: "de los cuatro mejor
+                  // clasificados"). Basketball: es la "mejor defensa"; voleibol no aplica. ?>
+            <div class="col-12 col-md-6">
+                <label class="form-label small fw-semibold" for="campoPorteriaAlcance"><i class="bi bi-shield-check me-1"></i>Portería menos vencida: ¿quiénes compiten?</label>
+                <select name="porteria_alcance" id="campoPorteriaAlcance" class="form-select">
+                    <?php foreach (PORTERIA_ALCANCES as $n): ?>
+                    <option value="<?= $n ?>" <?= (int) ($torneoEditar['porteria_alcance'] ?? 0) === $n ? 'selected' : '' ?>><?= e(porteria_alcance_texto($n)) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <div class="form-text">Según tu reglamento. Los goles cuentan de todo el torneo; los partidos por W.O. no cuentan.</div>
+            </div>
             <?php // --- Disciplina: multas por tarjeta y control de morosos ---
                   // Con ambas tarifas en 0, toda la función de sanciones queda oculta:
                   // una liga que no cobra multas no debería ver pantallas de dinero. ?>

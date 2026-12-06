@@ -126,6 +126,8 @@ ALTER TABLE partidos ADD COLUMN IF NOT EXISTS etiqueta TEXT NOT NULL DEFAULT '';
 -- quién pasa / quién gana.
 ALTER TABLE partidos ADD COLUMN IF NOT EXISTS penales_local INTEGER;
 ALTER TABLE partidos ADD COLUMN IF NOT EXISTS penales_visitante INTEGER;
+-- Quiénes compiten por la portería menos vencida: 0 = todos, 4/8 = los N mejor clasificados.
+ALTER TABLE torneos ADD COLUMN IF NOT EXISTS porteria_alcance INTEGER NOT NULL DEFAULT 0;
 -- Equipo que se retiró a media competencia: lo jugado se respeta, sus pendientes se dieron
 -- por perdidos (W.O.) y no clasifica a la fase final.
 ALTER TABLE equipos ADD COLUMN IF NOT EXISTS retirado BOOLEAN NOT NULL DEFAULT FALSE;

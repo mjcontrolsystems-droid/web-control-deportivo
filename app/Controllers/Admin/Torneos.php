@@ -225,6 +225,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'guard
             'cuota_inscripcion' => max(0, (float) ($_POST['cuota_inscripcion'] ?? 0)),
             'cuota_arbitraje' => max(0, (float) ($_POST['cuota_arbitraje'] ?? 0)),
             'multas_al_equipo' => isset($_POST['multas_al_equipo']),
+            // Portería menos vencida: 0 = compiten todos; 4/8 = solo los N mejor
+            // clasificados de la tabla (lo que diga el reglamento de cada torneo).
+            'porteria_alcance' => in_array((int) ($_POST['porteria_alcance'] ?? 0), PORTERIA_ALCANCES, true) ? (int) $_POST['porteria_alcance'] : 0,
             'es_predeterminado' => !empty($torneoEditar['es_predeterminado']),
             'activo' => true,
         ];

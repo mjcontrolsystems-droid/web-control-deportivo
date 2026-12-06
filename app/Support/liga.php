@@ -956,6 +956,33 @@ function calcular_goleadores(array $eventos, array $jugadores, array $equiposPor
  * @param array<int, array> $equiposPorId
  * @return array<int, array{equipo: array, porteros: array<int, array>, jugados: int, goles_contra: int, promedio: float}>
  */
+/** Opciones de quiénes compiten por la portería menos vencida (0 = todos). */
+const PORTERIA_ALCANCES = [0, 4, 8];
+
+function porteria_alcance_texto(int $n): string
+{
+    return $n > 0 ? "Solo los {$n} mejor clasificados" : 'Todos los equipos del torneo';
+}
+
+/**
+ * Deja en el ranking de portería solo a los que pueden ganar el premio según la copa
+ * ("porteria_alcance"): los N primeros de la tabla de la temporada regular. Con 0 no
+ * filtra. La tabla es la general (calcular_tabla), que es la que define quiénes son
+ * "los mejor clasificados".
+ */
+function porteria_filtrar_alcance(array $ranking, array $torneo, array $tabla): array
+{
+    $n = (int) ($torneo['porteria_alcance'] ?? 0);
+    if ($n <= 0) {
+        return $ranking;
+    }
+    $elegibles = [];
+    foreach (array_slice($tabla, 0, $n) as $fila) {
+        $elegibles[(int) $fila['equipo']['id']] = true;
+    }
+    return array_values(array_filter($ranking, fn($r) => isset($elegibles[(int) $r['equipo']['id']])));
+}
+
 function calcular_porteria_menos_vencida(array $equiposPorId, array $partidos, array $jugadores): array
 {
     $stats = [];
