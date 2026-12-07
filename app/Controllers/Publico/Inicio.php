@@ -14,7 +14,12 @@ $proximos = proximos_partidos($partidos, 3);
 $resultados = ultimos_resultados($partidos, 3);
 $totalJugados = count(array_filter($partidos, fn($p) => $p['estado'] === 'jugado'));
 $totalProgramados = count(array_filter($partidos, fn($p) => $p['estado'] === 'programado'));
-$jornadaActual = empty($partidos) ? 0 : max(array_column($partidos, 'jornada'));
+// Solo jornadas de temporada regular: las fases finales llevan un número interno que no
+// existe para nadie (decía "16 jornadas" cuando la liga tuvo 15).
+$jornadasRegulares = array_map(fn($p) => (int) $p['jornada'], array_filter($partidos, fn($p) => ($p['fase'] ?? 'grupos') === 'grupos'));
+$jornadaActual = empty($jornadasRegulares) ? 0 : max($jornadasRegulares);
+// Ya empezaron las fases finales: la portada abre con eso y no con la tabla.
+$portadaFaseFinal = eliminacion_resumen_portada($partidos);
 
 $equiposPorId = [];
 foreach ($equipos as $eq) {
@@ -67,6 +72,7 @@ vista_publica('publico/inicio', compact(
     'patrocOro',
     'patrocPlata',
     'podio',
+    'portadaFaseFinal',
     'proximos',
     'resultados',
     'titulo_pagina',

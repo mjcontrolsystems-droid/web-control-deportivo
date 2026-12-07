@@ -40,7 +40,11 @@
                 <?php $fraseHero .= ($fraseHero !== '' && !preg_match('/[.!?…]["»”\']?$/u', $fraseHero)) ? '.' : ''; ?>
                 <p class="fs-5 mb-4 lead-hero" style="color:rgba(255,255,255,.8);max-width:560px;"><?= e($fraseHero) ?> <?= e($torneo['descripcion']) ?></p>
                 <div class="d-flex flex-wrap gap-3 mb-5">
+                    <?php if (!empty($portadaFaseFinal)): ?>
+                    <a href="#fase-final" class="btn btn-degradado btn-lg rounded-pill px-4"><i class="bi bi-trophy-fill me-1"></i>Ver <?= e(mb_strtolower($portadaFaseFinal['titulo'])) ?></a>
+                    <?php else: ?>
                     <a href="<?= url_copa('tabla.php') ?>" class="btn btn-degradado btn-lg rounded-pill px-4">Ver tabla de posiciones</a>
+                    <?php endif; ?>
                     <a href="<?= url_copa('calendario.php') ?>" class="btn btn-outline-luz btn-lg rounded-pill px-4">Calendario completo</a>
                 </div>
                 <?php // Cada cuadro lleva a donde dice su etiqueta. Nace de ver a la gente
@@ -90,13 +94,85 @@
     </div>
 </header>
 
+<?php // ---------- FASE FINAL ----------
+      // Cuando ya se juegan cuartos, semis o la final, eso es lo que la gente viene a ver:
+      // va primero, en grande la ronda actual y debajo cómo se llegó ahí. La tabla de la
+      // temporada regular queda después. ?>
+<?php if (!empty($portadaFaseFinal)): ?>
+<section class="seccion portada-fase-final" id="fase-final">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 seccion-titulo">
+            <div>
+                <p class="eyebrow mb-1"><i class="bi bi-trophy-fill me-1"></i>Fase final</p>
+                <h2 class="mb-0"><?= e($portadaFaseFinal['titulo']) ?></h2>
+            </div>
+            <a href="<?= e(url_copa('calendario.php?fase=' . urlencode($portadaFaseFinal['fase']))) ?>" class="btn btn-outline-secondary rounded-pill btn-sm">Ver en el calendario <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="row g-3 justify-content-center">
+            <?php foreach ($portadaFaseFinal['destacados'] as $p):
+                $local = $equiposPorId[$p['equipo_local']] ?? null; $visit = $equiposPorId[$p['equipo_visitante']] ?? null;
+                if ($local === null || $visit === null) { continue; }
+                $jugado = ($p['estado'] ?? '') === 'jugado'; $lado = $jugado ? partido_ganador_lado($p) : null;
+                $esFinal = ($p['fase'] ?? '') === 'final'; ?>
+            <div class="<?= $esFinal && count($portadaFaseFinal['destacados']) > 1 ? 'col-12 col-lg-8' : 'col-md-6 col-lg-5' ?>">
+                <div class="partido-card fila-clicable h-100 <?= $esFinal ? 'partido-card--final' : '' ?>" data-href="<?= e(url_copa('partido.php?id=' . (int) $p['id'])) ?>">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                        <span class="badge-jornada"><?= $esFinal ? '<i class="bi bi-trophy-fill me-1"></i>' : '' ?><?= e(partido_nombre_fase($p)) ?></span>
+                        <?php if ($jugado): ?>
+                        <span class="badge badge-estado-jugado rounded-pill px-3 py-2"><i class="bi bi-check-circle me-1"></i>Finalizado</span>
+                        <?php else: ?>
+                        <span class="small text-muted"><i class="bi bi-calendar3 me-1"></i><?= formatear_fecha_larga($p['fecha']) ?><?= trim((string) $p['hora']) !== '' ? ' · ' . e($p['hora']) : '' ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="equipo-col"><?= logo_equipo($local, $esFinal ? 72 : 56) ?><span class="nombre <?= $lado === 'local' ? 'text-success' : '' ?>"><?= e($local['nombre']) ?></span></div>
+                        <?php if ($jugado): ?>
+                        <div class="marcador"><?= (int) $p['marcador_local'] ?> - <?= (int) $p['marcador_visitante'] ?><?php if (partido_texto_penales($p) !== ''): ?><div class="small fw-semibold"><?= e(partido_texto_penales($p)) ?></div><?php endif; ?></div>
+                        <?php else: ?>
+                        <div class="fw-bold text-muted fs-5">VS</div>
+                        <?php endif; ?>
+                        <div class="equipo-col"><?= logo_equipo($visit, $esFinal ? 72 : 56) ?><span class="nombre <?= $lado === 'visitante' ? 'text-success' : '' ?>"><?= e($visit['nombre']) ?></span></div>
+                    </div>
+                    <?php if (trim((string) $p['cancha']) !== ''): ?>
+                    <p class="text-center small text-muted mt-2 mb-0"><i class="bi bi-geo-alt me-1"></i><?= e($p['cancha']) ?></p>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+
+        <?php if (!empty($portadaFaseFinal['anteriores'])): ?>
+        <div class="row g-3 mt-2 justify-content-center">
+            <?php foreach ($portadaFaseFinal['anteriores'] as $faseAnt => $lista): ?>
+            <div class="col-md-6 col-lg-4">
+                <div class="fase-anterior">
+                    <div class="small fw-bold text-uppercase text-muted mb-2"><?= e(FASES_LABEL[$faseAnt] ?? $faseAnt) ?></div>
+                    <?php foreach ($lista as $p):
+                        $local = $equiposPorId[$p['equipo_local']] ?? null; $visit = $equiposPorId[$p['equipo_visitante']] ?? null;
+                        if ($local === null || $visit === null) { continue; }
+                        $jugado = ($p['estado'] ?? '') === 'jugado'; $lado = $jugado ? partido_ganador_lado($p) : null; ?>
+                    <a class="fase-anterior-fila" href="<?= e(url_copa('partido.php?id=' . (int) $p['id'])) ?>">
+                        <span class="text-truncate <?= $lado === 'local' ? 'fw-bold' : '' ?>"><?= e($local['nombre']) ?></span>
+                        <span class="fase-anterior-marcador"><?= $jugado ? e(partido_resultado_texto($p)) : 'vs' ?></span>
+                        <span class="text-truncate text-end <?= $lado === 'visitante' ? 'fw-bold' : '' ?>"><?= e($visit['nombre']) ?></span>
+                    </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+    </div>
+</section>
+<?php endif; ?>
+
 <!-- TABLA PREVIEW -->
 <section class="seccion" id="tabla">
     <div class="container">
         <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 seccion-titulo">
             <div>
                 <p class="eyebrow mb-1">Clasificación</p>
-                <h2 class="mb-0">Tabla de posiciones</h2>
+                <h2 class="mb-0"><?= !empty($portadaFaseFinal) ? 'Tabla de la temporada regular' : 'Tabla de posiciones' ?></h2>
             </div>
             <a href="<?= url_copa('tabla.php') ?>" class="btn btn-sm btn-outline-secondary rounded-pill px-3 mt-3 mt-sm-0">Ver tabla completa <i class="bi bi-arrow-right ms-1"></i></a>
         </div>

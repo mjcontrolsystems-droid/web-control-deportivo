@@ -451,3 +451,76 @@ function eliminacion_cruces_desactualizados(array $torneo, array $partidos, arra
 
     return $resultado;
 }
+
+/**
+ * Lo que la portada pública muestra arriba de todo cuando ya empezaron las fases finales:
+ * la ronda que se está jugando (la final junto con el tercer lugar, si los hay) en grande,
+ * y las rondas anteriores en pequeño. Antes la portada seguía abriendo con la tabla de la
+ * temporada regular aunque ya se estuviera jugando la final.
+ *
+ * @return array{titulo: string, fase: string, destacados: array, anteriores: array<string, array>}|null
+ *   null si todavía no hay ningún encuentro de fase final.
+ */
+function eliminacion_resumen_portada(array $partidos): ?array
+{
+    $porFase = [];
+    foreach ($partidos as $p) {
+        $fase = (string) ($p['fase'] ?? 'grupos');
+        if ($fase !== 'grupos') {
+            $porFase[$fase][] = $p;
+        }
+    }
+    if (empty($porFase)) {
+        return null;
+    }
+    $ordenar = function (array $lista): array {
+        usort($lista, fn($a, $b) => strcmp(
+            ($a['fecha'] ?? '') . ' ' . ($a['hora'] ?? '') . str_pad((string) ($a['id'] ?? 0), 8, '0', STR_PAD_LEFT),
+            ($b['fecha'] ?? '') . ' ' . ($b['hora'] ?? '') . str_pad((string) ($b['id'] ?? 0), 8, '0', STR_PAD_LEFT)
+        ));
+        return $lista;
+    };
+
+    // La ronda más avanzada del cuadro que ya tiene encuentros. La final y el tercer lugar
+    // se presentan juntos (son el mismo día de cierre); sin cuadro, la ubicación.
+    $actual = null;
+    foreach (array_reverse(FASES_PLAYOFF_CATALOGO) as $f) {
+        if (!empty($porFase[$f])) {
+            $actual = $f;
+            break;
+        }
+    }
+    if ($actual === null) {
+        $actual = (string) array_key_first($porFase);
+    }
+    $destacadas = $actual === 'final' || $actual === 'tercer_lugar' ? ['final', 'tercer_lugar'] : [$actual];
+
+    $destacados = [];
+    foreach ($destacadas as $f) {
+        foreach ($ordenar($porFase[$f] ?? []) as $p) {
+            $destacados[] = $p;
+        }
+    }
+    // La final, primero aunque se juegue después del tercer lugar.
+    usort($destacados, fn($a, $b) => (($a['fase'] ?? '') === 'final' ? 0 : 1) <=> (($b['fase'] ?? '') === 'final' ? 0 : 1));
+
+    $anteriores = [];
+    foreach (array_merge(array_reverse(FASES_PLAYOFF_CATALOGO), [FASE_UBICACION]) as $f) {
+        if (!in_array($f, $destacadas, true) && !empty($porFase[$f])) {
+            $anteriores[$f] = $ordenar($porFase[$f]);
+        }
+    }
+    foreach ($porFase as $f => $lista) { // fases fuera del catálogo, por si acaso
+        if (!in_array($f, $destacadas, true) && !isset($anteriores[$f])) {
+            $anteriores[$f] = $ordenar($lista);
+        }
+    }
+
+    $titulos = ['final' => 'Gran final', 'semifinal' => 'Semifinales', 'cuartos' => 'Cuartos de final', 'octavos' => 'Octavos de final', 'dieciseisavos' => 'Dieciseisavos de final'];
+    return [
+        'titulo' => $titulos[$destacadas[0] === 'final' && empty($porFase['final']) ? 'tercer_lugar' : $destacadas[0]] ?? (FASES_LABEL[$actual] ?? $actual),
+        'fase' => $actual,
+        'destacados' => $destacados,
+        'anteriores' => $anteriores,
+    ];
+}
