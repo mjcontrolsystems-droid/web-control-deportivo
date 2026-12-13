@@ -16,6 +16,8 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     var boton = document.querySelector('[data-imprimir-carnets]');
     if (boton) {
-        boton.addEventListener('click', function () { window.print(); });
+        boton.addEventListener('click', function () {
+            if (window.cdImprimir) { window.cdImprimir('.hoja-carnets'); } else { window.print(); }
+        });
     }
 });

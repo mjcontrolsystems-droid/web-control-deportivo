@@ -10,6 +10,14 @@ $alinearDerecha = fn(string $formato) => in_array($formato, ['entero', 'dinero']
 
 // Estado de la multa con el mismo color que en Sanciones: verde pagada, rojo pendiente.
 $claseCelda = function (string $columna, string $texto): string {
+    // La columna del tipo de tarjeta lleva su color (amarillo / rojo), en pantalla y papel.
+    if ($columna === 'Tarjeta') {
+        return match (true) {
+            in_array($texto, ['Tarjeta amarilla', 'Falta personal', 'Amonestación'], true) => 'celda-tarjeta-amarilla',
+            in_array($texto, ['Tarjeta roja', 'Falta descalificante', 'Sanción'], true) => 'celda-tarjeta-roja',
+            default => '',
+        };
+    }
     if ($columna !== 'Estado') {
         return '';
     }
@@ -143,7 +151,10 @@ $claseCelda = function (string $columna, string $texto): string {
 </div><?php // fin de .solo-pantalla ?>
 
 <?php // ---------- La hoja que sale en papel (o PDF) ---------- ?>
-<div class="solo-impresion ficha-imprimir">
+<?php // Reportes con muchas columnas (tarjetas con multas: 11) se imprimen en horizontal
+      // para que no se corten las de la derecha. ?>
+<?php $hojaAncha = max(array_map(fn($s) => count($s['columnas']), $reporte['secciones'] ?: [['columnas' => []]])) > 7; ?>
+<div class="solo-impresion ficha-imprimir<?= $hojaAncha ? ' ficha-imprimir--ancha' : '' ?>">
     <div class="ficha-titulo">
         <?= escudo_reporte($torneo) ?>
         <h2><?= e($reporte['titulo']) ?></h2>

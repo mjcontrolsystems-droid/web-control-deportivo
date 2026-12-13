@@ -1,3 +1,97 @@
+// ---------------------------------------------------------------------------
+// Imprimir / PDF.
+//
+// En el navegador normal (computadora, Safari, Chrome) se usa el diálogo de impresión
+// de siempre: window.print() con la hoja @media print.
+//
+// En la app de inicio del iPhone/iPad (el acceso directo "Agregar a inicio") iOS NO
+// deja imprimir: window.print() no hace nada. Ahí se arma el PDF en el teléfono con
+// html2pdf (la misma hoja que saldría en papel) y se abre el menú Compartir de iOS,
+// desde donde se imprime, se guarda en Archivos o se manda por WhatsApp.
+// ---------------------------------------------------------------------------
+window.cdEsAppIOS = function () {
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var app = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    return ios && app;
+};
+
+window.cdImprimir = function (selectorHoja) {
+    if (!window.cdEsAppIOS()) {
+        window.print();
+        return;
+    }
+    var avisar = function (icono, titulo, texto) {
+        if (window.Swal) { Swal.fire({ icon: icono, title: titulo, text: texto, confirmButtonColor: '#1B2A4A' }); }
+    };
+    var cargar = function () {
+        return new Promise(function (ok, mal) {
+            if (window.html2pdf) { ok(); return; }
+            var s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js';
+            s.onload = function () { ok(); };
+            s.onerror = function () { mal(new Error('sin conexión')); };
+            document.head.appendChild(s);
+        });
+    };
+    if (window.Swal) {
+        Swal.fire({ title: 'Preparando el PDF…', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+    }
+    cargar().then(function () {
+        var fuente = (selectorHoja && document.querySelector(selectorHoja)) || document.querySelector('.solo-impresion') || document.querySelector('main') || document.body;
+        var ancha = fuente.classList.contains('ficha-imprimir--ancha');
+        // Una copia visible fuera de la pantalla, con el aspecto de documento (.hoja-previa).
+        var caja = document.createElement('div');
+        caja.style.cssText = 'position:fixed;left:-20000px;top:0';
+        var hoja = document.createElement('div');
+        hoja.className = 'hoja-previa hoja-pdf';
+        var ancho = ancha ? 990 : 750; // ancho útil de la hoja carta (horizontal / vertical) a 96 ppp
+        hoja.style.cssText = 'background:#fff;padding:12px;overflow:visible;box-sizing:border-box;width:' + ancho + 'px';
+        caja.appendChild(hoja);
+        var copia = fuente.cloneNode(true);
+        copia.classList.remove('solo-impresion');
+        copia.style.display = 'block';
+        copia.querySelectorAll('.no-imprimir, .btn, form, .offcanvas, .sidebar-admin, nav.navbar').forEach(function (n) { n.remove(); });
+        hoja.appendChild(copia);
+        document.body.appendChild(caja);
+        var nombre = (document.title || 'documento').split('—')[0].replace(/[\\/:*?"<>|]+/g, '').trim() + '.pdf';
+        return html2pdf().set({
+            margin: 8,
+            filename: nombre,
+            image: { type: 'jpeg', quality: 0.95 },
+            // windowWidth: que se dibuje como en computadora, sin las reglas de pantalla chica.
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: ancho + 40 },
+            jsPDF: { unit: 'mm', format: 'letter', orientation: ancha ? 'landscape' : 'portrait' },
+            pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.ficha-tabla--junta'] }
+        }).from(hoja).outputPdf('blob').then(function (blob) {
+            caja.remove();
+            var archivo = new File([blob], nombre, { type: 'application/pdf' });
+            var abrir = function () {
+                if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+                    navigator.share({ files: [archivo], title: nombre }).catch(function () {});
+                } else {
+                    window.location.href = URL.createObjectURL(blob);
+                }
+            };
+            // El menú Compartir necesita un toque del usuario: por eso este segundo botón.
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'PDF listo',
+                    text: 'Toca el botón para imprimirlo, guardarlo o enviarlo.',
+                    confirmButtonText: 'Abrir / imprimir',
+                    confirmButtonColor: '#1B2A4A',
+                    showCancelButton: true,
+                    cancelButtonText: 'Cerrar'
+                }).then(function (r) { if (r.isConfirmed) { abrir(); } });
+            } else {
+                abrir();
+            }
+        }, function (err) { caja.remove(); throw err; });
+    }).catch(function () {
+        avisar('error', 'No se pudo preparar el PDF', 'Revisa tu conexión a internet e inténtalo de nuevo.');
+    });
+};
+
 document.addEventListener('DOMContentLoaded', function () {
     // Navbar: fondo sólido al hacer scroll
     var nav = document.querySelector('.navbar-copa');
@@ -145,7 +239,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // "Guardar como PDF". No genera el PDF en el servidor.
     document.querySelectorAll('.btn-imprimir-pdf').forEach(function (btn) {
         btn.addEventListener('click', function () {
-            window.print();
+            window.cdImprimir();
         });
     });
 
@@ -713,7 +807,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Ficha del partido con ?imprimir=1: abre el diálogo de impresión apenas carga
     // (mismo motivo CSP: el <script> inline que hacía esto nunca llegaba a ejecutarse).
-    if (document.querySelector('[data-imprimir-al-cargar]')) {
+    // En la app de inicio del iPhone no se abre nada solo: allí el PDF se arma con el botón.
+    if (document.querySelector('[data-imprimir-al-cargar]') && !window.cdEsAppIOS()) {
         window.addEventListener('load', function () {
             window.print();
         });

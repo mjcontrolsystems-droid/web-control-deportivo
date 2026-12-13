@@ -16,58 +16,71 @@ function admin_badge_no_leidos(int $cantidad): string
 
 function admin_nav_copa(string $seccion_activa, ?array $torneoActivo): string
 {
-    ob_start();
-    if ($torneoActivo) {
-        ?>
-        <?php // Cada quien ve solo lo que puede abrir. Esconder el enlace es cortesía, no
-              // seguridad: el candado de verdad está en requerir_permiso() dentro de cada
-              // controlador, porque el menú no impide escribir la URL a mano. ?>
-        <?php // El capitán ve su equipo y su plantilla, y nada más: el menú se le arma
-              // aparte porque para él "Equipos" no es una lista sino UN equipo, y las
-              // demás secciones ni siquiera le abrirían. ?>
-        <?php $miEquipo = equipo_del_capitan($torneoActivo); ?>
-        <?php if ($miEquipo !== null): ?>
-        <a class="nav-link <?= admin_nav_activa('equipos', $seccion_activa) ?>" href="<?= url('admin/equipos.php') ?>"><i class="bi bi-shield me-2"></i>Mi equipo</a>
-        <a class="nav-link <?= admin_nav_activa('plantilla', $seccion_activa) ?>" href="<?= url('admin/jugadores.php?equipo_id=' . $miEquipo) ?>"><i class="bi bi-people me-2"></i>Mi plantilla</a>
-        <?php else: ?>
-        <?php if (puede('equipos', $torneoActivo)): ?>
-        <a class="nav-link <?= admin_nav_activa('equipos', $seccion_activa) ?>" href="<?= url('admin/equipos.php') ?>"><i class="bi bi-people me-2"></i>Equipos</a>
-        <?php endif; ?>
-        <?php // Encuentros llevaba a una pantalla que exige permiso de captura: al capitán
-              // le rebotaba con un "no tienes permiso" apenas la tocaba. ?>
-        <?php if (puede('partido_capturar', $torneoActivo)): ?>
-        <a class="nav-link <?= admin_nav_activa('partidos', $seccion_activa) ?>" href="<?= url('admin/partidos.php') ?>"><i class="bi bi-calendar2-week me-2"></i>Encuentros</a>
-        <?php endif; ?>
-        <?php endif; ?>
-        <?php // Disciplina va SIEMPRE que se pueda ver: quién lleva más tarjetas es una
-              // lectura de la temporada que necesita cualquier organizador, cobre multas
-              // o no. Sanciones, en cambio, es el cobro, y solo aplica si la liga cobra. ?>
-        <?php if (puede('sanciones', $torneoActivo)): ?>
-        <a class="nav-link <?= admin_nav_activa('disciplina', $seccion_activa) ?>" href="<?= url('admin/disciplina.php') ?>"><i class="bi bi-card-heading me-2"></i>Disciplina</a>
-        <?php endif; ?>
-        <?php // Sanciones solo aparece si la liga cobra multas por tarjeta ?>
-        <?php if (torneo_cobra_multas($torneoActivo) && puede('sanciones', $torneoActivo)): ?>
-        <a class="nav-link <?= admin_nav_activa('sanciones', $seccion_activa) ?>" href="<?= url('admin/sanciones.php') ?>"><i class="bi bi-cash-coin me-2"></i>Sanciones</a>
-        <?php endif; ?>
-        <?php // Cuentas aparece siempre que la persona pueda verlas: aunque la liga no
-              // haya configurado cuotas, ahí se llevan los cargos manuales. ?>
-        <?php if (puede('cuentas', $torneoActivo)): ?>
-        <a class="nav-link <?= admin_nav_activa('cuentas', $seccion_activa) ?>" href="<?= url('admin/cuentas.php') ?>"><i class="bi bi-wallet2 me-2"></i>Cuentas</a>
-        <a class="nav-link <?= admin_nav_activa('reportes', $seccion_activa) ?>" href="<?= url('admin/reportes.php') ?>"><i class="bi bi-file-earmark-bar-graph me-2"></i>Reportes</a>
-        <?php endif; ?>
-        <?php if (puede('patrocinadores', $torneoActivo)): ?>
-        <a class="nav-link <?= admin_nav_activa('patrocinadores', $seccion_activa) ?>" href="<?= url('admin/patrocinadores.php') ?>"><i class="bi bi-award me-2"></i>Patrocinadores</a>
-        <?php endif; ?>
-        <?php if (puede('comentarios', $torneoActivo)): ?>
-        <a class="nav-link <?= admin_nav_activa('comentarios', $seccion_activa) ?>" href="<?= url('admin/comentarios.php') ?>"><i class="bi bi-chat-heart me-2"></i>Comentarios</a>
-        <?php endif; ?>
-        <?php if (es_dueno_de_copa($torneoActivo)): ?>
-        <a class="nav-link <?= admin_nav_activa('colaboradores', $seccion_activa) ?>" href="<?= url('admin/colaboradores.php') ?>"><i class="bi bi-person-plus me-2"></i>Colaboradores</a>
-        <a class="nav-link <?= admin_nav_activa('torneos', $seccion_activa) ?>" href="<?= url('admin/torneos.php?accion=editar&id=' . $torneoActivo['id']) ?>"><i class="bi bi-sliders me-2"></i>Configuración de la copa o liga</a>
-        <?php endif; ?>
-        <?php
+    if (!$torneoActivo) {
+        return '';
     }
-    return (string) ob_get_clean();
+    // Cada quien ve solo lo que puede abrir. Esconder el enlace es cortesía, no
+    // seguridad: el candado de verdad está en requerir_permiso() dentro de cada
+    // controlador, porque el menú no impide escribir la URL a mano.
+    //
+    // El menú va AGRUPADO (Competencia, Disciplina y dinero, La copa) para no tener que
+    // recorrer una lista larga buscando una opción; un grupo sin enlaces no se muestra.
+    $enlace = fn(string $clave, string $href, string $icono, string $texto): string =>
+        '<a class="nav-link ' . admin_nav_activa($clave, $seccion_activa) . '" href="' . e($href) . '"><i class="bi ' . $icono . ' me-2"></i>' . e($texto) . '</a>';
+
+    $grupos = [];
+    $miEquipo = equipo_del_capitan($torneoActivo);
+    if ($miEquipo !== null) {
+        // El capitán ve su equipo y su plantilla, y nada más.
+        $grupos['Mi equipo'] = [
+            $enlace('equipos', url('admin/equipos.php'), 'bi-shield', 'Mi equipo'),
+            $enlace('plantilla', url('admin/jugadores.php?equipo_id=' . $miEquipo), 'bi-people', 'Mi plantilla'),
+        ];
+    } else {
+        $g = [];
+        if (puede('equipos', $torneoActivo)) {
+            $g[] = $enlace('equipos', url('admin/equipos.php'), 'bi-people', 'Equipos');
+        }
+        if (puede('partido_capturar', $torneoActivo)) {
+            $g[] = $enlace('partidos', url('admin/partidos.php'), 'bi-calendar2-week', 'Encuentros');
+        }
+        $grupos['Competencia'] = $g;
+    }
+
+    $g = [];
+    if (puede('sanciones', $torneoActivo)) {
+        $g[] = $enlace('disciplina', url('admin/disciplina.php'), 'bi-card-heading', 'Disciplina');
+    }
+    if (torneo_cobra_multas($torneoActivo) && puede('sanciones', $torneoActivo)) {
+        $g[] = $enlace('sanciones', url('admin/sanciones.php'), 'bi-cash-coin', 'Sanciones');
+    }
+    if (puede('cuentas', $torneoActivo)) {
+        $g[] = $enlace('cuentas', url('admin/cuentas.php'), 'bi-wallet2', 'Cuentas');
+        $g[] = $enlace('reportes', url('admin/reportes.php'), 'bi-file-earmark-bar-graph', 'Reportes');
+    }
+    $grupos['Disciplina y dinero'] = $g;
+
+    $g = [];
+    if (puede('patrocinadores', $torneoActivo)) {
+        $g[] = $enlace('patrocinadores', url('admin/patrocinadores.php'), 'bi-award', 'Patrocinadores');
+    }
+    if (puede('comentarios', $torneoActivo)) {
+        $g[] = $enlace('comentarios', url('admin/comentarios.php'), 'bi-chat-heart', 'Comentarios');
+    }
+    if (es_dueno_de_copa($torneoActivo)) {
+        $g[] = $enlace('colaboradores', url('admin/colaboradores.php'), 'bi-person-plus', 'Colaboradores');
+        $g[] = $enlace('torneos', url('admin/torneos.php?accion=editar&id=' . $torneoActivo['id']), 'bi-sliders', 'Configuración de la copa o liga');
+    }
+    $grupos['La copa'] = $g;
+
+    $html = '';
+    foreach ($grupos as $titulo => $lista) {
+        if (empty($lista)) {
+            continue;
+        }
+        $html .= '<div class="nav-grupo-titulo">' . e($titulo) . '</div>' . implode('', $lista);
+    }
+    return $html;
 }
 
 /**
@@ -93,6 +106,18 @@ function admin_tarjeta_usuario(array $usuario): string
     return (string) ob_get_clean();
 }
 ?>
+<?php
+// "Mi cuenta": lo que no es de la copa abierta (las demás copas, perfil, actividad).
+ob_start(); ?>
+<div class="nav-grupo-titulo">Mi cuenta</div>
+<a class="nav-link <?= admin_nav_activa('torneos-lista', $seccion_activa) ?>" href="<?= url('admin/torneos.php') ?>"><i class="bi bi-trophy me-2"></i>Mis Copas y Ligas</a>
+<?php if ($esSuperadmin): ?><a class="nav-link <?= admin_nav_activa('usuarios_autorizados', $seccion_activa) ?>" href="<?= url('admin/usuarios_autorizados.php') ?>"><i class="bi bi-person-gear me-2"></i>Usuarios</a><a class="nav-link <?= admin_nav_activa('seguridad', $seccion_activa) ?>" href="<?= url('admin/seguridad.php') ?>"><i class="bi bi-shield-lock me-2"></i>Seguridad</a><?php endif; ?>
+<?php // La bitácora es de quien responde por la copa: al colaborador no le sirve. ?>
+<?php if ($tieneCopasPropias || $esSuperadmin): ?>
+<a class="nav-link <?= admin_nav_activa('bitacora', $seccion_activa) ?>" href="<?= url('admin/bitacora.php') ?>"><i class="bi bi-journal-text me-2"></i>Actividad</a>
+<?php endif; ?>
+<a class="nav-link <?= admin_nav_activa('perfil', $seccion_activa) ?>" href="<?= url('admin/perfil.php') ?>"><i class="bi bi-person-badge me-2"></i>Mi Perfil</a>
+<?php $menuCuenta = (string) ob_get_clean(); ?>
 <!doctype html>
 <html lang="es">
 <head>
@@ -109,7 +134,7 @@ function admin_tarjeta_usuario(array $usuario): string
 </head>
 <body style="background:#f4f6fa;" data-copa="<?= (int) ($_SESSION['torneo_activo_id'] ?? 0) ?>">
 <div class="d-flex">
-    <aside class="sidebar-admin d-none d-lg-flex flex-column p-3" style="width:270px;flex-shrink:0;">
+    <aside class="sidebar-admin sidebar-admin--fija d-none d-lg-flex flex-column p-3" style="width:270px;flex-shrink:0;">
         <a href="<?= url('admin/index.php') ?>" class="d-flex align-items-center gap-2 text-decoration-none text-white mb-3 px-2 pt-2">
             <?= logo_torneo($torneoActivo, 38) ?>
             <span class="fw-heading fs-6"><?= e($nombreMarca) ?></span>
@@ -117,29 +142,25 @@ function admin_tarjeta_usuario(array $usuario): string
         <a href="<?= url('admin/torneos.php') ?>" class="d-block small text-decoration-none px-2 mb-3" style="color:rgba(255,255,255,.6);">
             <i class="bi bi-arrow-left-right me-1"></i>Cambiar de copa o liga
         </a>
-        <nav class="nav flex-column flex-grow-1">
+        <?php // Menú FIJO: el lateral no se desplaza con la página (sticky, alto de pantalla),
+              // la lista del medio tiene su propio scroll y abajo quedan siempre a la mano
+              // el usuario, el sitio público y Cerrar sesión. ?>
+        <nav class="nav flex-column sidebar-admin__menu">
             <a class="nav-link <?= admin_nav_activa('dashboard', $seccion_activa) ?>" href="<?= url('admin/index.php') ?>"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
             <?= admin_nav_copa($seccion_activa, $torneoActivo) ?>
-            <hr class="border-secondary opacity-25 my-2">
-            <a class="nav-link <?= admin_nav_activa('torneos-lista', $seccion_activa) ?>" href="<?= url('admin/torneos.php') ?>"><i class="bi bi-trophy me-2"></i>Mis Copas y Ligas</a>
-            <?php if ($esSuperadmin): ?><a class="nav-link <?= admin_nav_activa('usuarios_autorizados', $seccion_activa) ?>" href="<?= url('admin/usuarios_autorizados.php') ?>"><i class="bi bi-person-gear me-2"></i>Usuarios</a><a class="nav-link <?= admin_nav_activa('seguridad', $seccion_activa) ?>" href="<?= url('admin/seguridad.php') ?>"><i class="bi bi-shield-lock me-2"></i>Seguridad</a><?php endif; ?>
-            <?php // La bitácora es una herramienta de quien responde por la copa, no de quien ayuda:
-                  // el colaborador solo vería su propio historial y no le sirve de nada. ?>
-            <?php if ($tieneCopasPropias || $esSuperadmin): ?>
-            <a class="nav-link <?= admin_nav_activa('bitacora', $seccion_activa) ?>" href="<?= url('admin/bitacora.php') ?>"><i class="bi bi-journal-text me-2"></i>Actividad</a>
-            <?php endif; ?>
-                    <a class="nav-link <?= admin_nav_activa('perfil', $seccion_activa) ?>" href="<?= url('admin/perfil.php') ?>"><i class="bi bi-person-badge me-2"></i>Mi Perfil</a>
+            <?= $menuCuenta ?>
         </nav>
-        <hr class="border-secondary opacity-25">
-        <?= admin_tarjeta_usuario($organizador) ?>
-        <?php if ($torneoActivo): ?>
-        <a href="<?= url(($torneoActivo['es_predeterminado'] ? '' : $torneoActivo['slug'] . '/') . 'index.php') ?>" class="nav-link" target="_blank"><i class="bi bi-box-arrow-up-right me-2"></i>Ver sitio público</a>
-        <?php endif; ?>
-        <a href="<?= url('logout.php') ?>" class="nav-link text-danger-emphasis"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</a>
+        <div class="sidebar-admin__pie">
+            <?= admin_tarjeta_usuario($organizador) ?>
+            <?php if ($torneoActivo): ?>
+            <a href="<?= url(($torneoActivo['es_predeterminado'] ? '' : $torneoActivo['slug'] . '/') . 'index.php') ?>" class="nav-link" target="_blank"><i class="bi bi-box-arrow-up-right me-2"></i>Ver sitio público</a>
+            <?php endif; ?>
+            <a href="<?= url('logout.php') ?>" class="nav-link text-danger-emphasis"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</a>
+        </div>
     </aside>
 
     <main class="flex-grow-1 min-vh-100">
-        <nav class="navbar navbar-light bg-white border-bottom d-lg-none px-3">
+        <nav class="navbar navbar-light bg-white border-bottom d-lg-none px-3 sticky-top barra-admin-movil">
             <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarMovil"><i class="bi bi-list fs-5"></i></button>
             <span class="fw-heading"><?= e($nombreMarca) ?></span>
             <a href="<?= url('logout.php') ?>" class="btn btn-sm btn-outline-danger"><i class="bi bi-box-arrow-right"></i></a>
@@ -150,25 +171,22 @@ function admin_tarjeta_usuario(array $usuario): string
                 <span class="text-white fw-heading">Menú</span>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
             </div>
-            <div class="offcanvas-body">
+            <div class="offcanvas-body d-flex flex-column">
                 <a href="<?= url('admin/torneos.php') ?>" class="d-block small text-decoration-none mb-3" style="color:rgba(255,255,255,.6);">
                     <i class="bi bi-arrow-left-right me-1"></i>Cambiar de copa o liga
                 </a>
-                <nav class="nav flex-column">
+                <nav class="nav flex-column sidebar-admin__menu">
                     <a class="nav-link <?= admin_nav_activa('dashboard', $seccion_activa) ?>" href="<?= url('admin/index.php') ?>"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
                     <?= admin_nav_copa($seccion_activa, $torneoActivo) ?>
-                    <hr class="border-secondary opacity-25 my-2">
-                    <a class="nav-link <?= admin_nav_activa('torneos-lista', $seccion_activa) ?>" href="<?= url('admin/torneos.php') ?>"><i class="bi bi-trophy me-2"></i>Mis Copas y Ligas</a>
-                    <?php if ($esSuperadmin): ?><a class="nav-link <?= admin_nav_activa('usuarios_autorizados', $seccion_activa) ?>" href="<?= url('admin/usuarios_autorizados.php') ?>"><i class="bi bi-person-gear me-2"></i>Usuarios</a><a class="nav-link <?= admin_nav_activa('seguridad', $seccion_activa) ?>" href="<?= url('admin/seguridad.php') ?>"><i class="bi bi-shield-lock me-2"></i>Seguridad</a><?php endif; ?>
-                    <?php // La bitácora es una herramienta de quien responde por la copa, no de quien ayuda:
-                  // el colaborador solo vería su propio historial y no le sirve de nada. ?>
-            <?php if ($tieneCopasPropias || $esSuperadmin): ?>
-            <a class="nav-link <?= admin_nav_activa('bitacora', $seccion_activa) ?>" href="<?= url('admin/bitacora.php') ?>"><i class="bi bi-journal-text me-2"></i>Actividad</a>
-            <?php endif; ?>
-                    <a class="nav-link <?= admin_nav_activa('perfil', $seccion_activa) ?>" href="<?= url('admin/perfil.php') ?>"><i class="bi bi-person-badge me-2"></i>Mi Perfil</a>
+                    <?= $menuCuenta ?>
                 </nav>
-                <hr class="border-secondary opacity-25">
-                <?= admin_tarjeta_usuario($organizador) ?>
+                <div class="sidebar-admin__pie">
+                    <?= admin_tarjeta_usuario($organizador) ?>
+                    <?php if ($torneoActivo): ?>
+                    <a href="<?= url(($torneoActivo['es_predeterminado'] ? '' : $torneoActivo['slug'] . '/') . 'index.php') ?>" class="nav-link" target="_blank"><i class="bi bi-box-arrow-up-right me-2"></i>Ver sitio público</a>
+                    <?php endif; ?>
+                    <a href="<?= url('logout.php') ?>" class="nav-link text-danger-emphasis"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</a>
+                </div>
             </div>
         </div>
 

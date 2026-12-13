@@ -699,7 +699,7 @@ check('tarjetas: totales del resumen (multas, pagado, pendiente)', array_slice($
 $rep = reporte_armar(reporte_filtros(['tipo' => 'tarjetas', 'fecha_por' => 'pago', 'desde' => '2026-10-10', 'hasta' => '2026-10-10']), $datosRep);
 check('tarjetas por fecha de pago: solo la que se pagó ese día', count($rep['secciones'][0]['filas']), 1);
 $rep = reporte_armar(reporte_filtros(['tipo' => 'tarjetas', 'estado' => 'pendiente']), $datosRep);
-check('tarjetas: filtro de multa pendiente', $rep['secciones'][0]['filas'][0][6], 'TR');
+check('tarjetas: filtro de multa pendiente', $rep['secciones'][0]['filas'][0][6], 'Tarjeta roja');
 $rep = reporte_armar(reporte_filtros(['tipo' => 'goles']), $datosRep);
 check('goles: el autogol no entra en goleadores', count($rep['secciones'][0]['filas']), 1);
 check('goles: pero sí sale en el detalle', count($rep['secciones'][2]['filas']), 2);

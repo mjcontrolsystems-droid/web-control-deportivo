@@ -1118,7 +1118,7 @@ a.hero-stat:focus-visible {
     /* Red de seguridad global: aunque algún elemento puntual se pase de ancho,
        la página nunca desarrolla scroll lateral (el desborde se recorta y el
        contenido problemático se trunca dentro de su tarjeta). */
-    html, body { overflow-x: hidden; max-width: 100vw; }
+    html, body { overflow-x: hidden; overflow-x: clip; max-width: 100vw; } /* clip: igual recorta lo que sobra a los lados, pero no rompe la barra fija (sticky) */
 
     /* En pantalla de teléfono, TODA fila flexible se envuelve en vez de desbordar:
        encabezados con varios botones, grupos de acciones, filas de badges, etc.
@@ -3127,3 +3127,33 @@ form[data-planilla].con-cambios .planilla-guardar { background: #fff8e6; border-
 .fase-anterior-fila:first-of-type{border-top:0}
 .fase-anterior-fila:hover{color:inherit;background:rgba(0,0,0,.03)}
 .fase-anterior-marcador{font-weight:700;white-space:nowrap;font-size:.85rem}
+
+/* Reportes: el tipo de tarjeta con su color, en pantalla y en papel */
+.celda-tarjeta-amarilla { background: #fff3c4 !important; color: #7a5a00 !important; font-weight: 600; }
+.celda-tarjeta-roja { background: #fde0e0 !important; color: #b42318 !important; font-weight: 600; }
+@page hoja-horizontal { size: letter landscape; margin: 10mm; }
+@media print {
+    /* Reportes anchos: hoja horizontal y celdas que parten el texto en vez de salirse de la hoja. */
+    .ficha-imprimir--ancha { page: hoja-horizontal; }
+    .ficha-imprimir--ancha .ficha-tabla { table-layout: auto; width: 100%; }
+    .ficha-imprimir--ancha .ficha-tabla th,
+    .ficha-imprimir--ancha .ficha-tabla td { font-size: 10px; padding: 3px 4px; word-break: break-word; overflow-wrap: anywhere; }
+    .celda-tarjeta-amarilla, .celda-tarjeta-roja { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Menú del panel FIJO y agrupado: el lateral se queda en su lugar al bajar por la página,
+   la lista tiene su propio scroll y abajo quedan siempre el usuario, el sitio público y
+   Cerrar sesión. En el teléfono la barra de arriba también queda fija. */
+.sidebar-admin--fija { position: sticky; top: 0; height: 100vh; min-height: 0; }
+.sidebar-admin__menu { flex: 1 1 auto; min-height: 0; overflow-y: auto; flex-wrap: nowrap; margin-right: -.5rem; padding-right: .5rem; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+.sidebar-admin__menu .nav-link { padding: .5rem .9rem; margin-bottom: .1rem; }
+.sidebar-admin__pie { flex-shrink: 0; border-top: 1px solid rgba(255,255,255,.12); padding-top: .6rem; margin-top: .6rem; }
+.nav-grupo-titulo { font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.45); padding: .9rem .9rem .3rem; }
+.barra-admin-movil { z-index: 1030; }
+/* PDF armado en el iPhone (app de inicio): la hoja tiene el ancho exacto del papel. */
+.hoja-pdf { overflow: visible !important; }
+.hoja-pdf .ficha-tabla, .hoja-pdf .ficha-datos { min-width: 0 !important; }
+.hoja-pdf .ficha-tabla th, .hoja-pdf .ficha-tabla td { font-size: 11px; padding: .3rem .4rem; }
+.hoja-pdf .ficha-tabla th { white-space: normal; }
+.sidebar-admin__pie .text-danger-emphasis { color: #ff9b9b !important; }
+.sidebar-admin__pie .text-danger-emphasis:hover { color: #ffc4c4 !important; }

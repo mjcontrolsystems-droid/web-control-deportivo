@@ -223,7 +223,9 @@ function reporte_tarjetas(array $f, array $d): array
             (string) ($d['equipos'][$equipoId]['nombre'] ?? ''),
             (string) ($jugador['dorsal'] ?? ''),
             (string) ($jugador['nombre'] ?? 'Jugador eliminado'),
-            $tipo === 'amarilla' ? $etTA : $etTR,
+            // El tipo escrito completo ("Tarjeta amarilla"), no solo la sigla: en la hoja
+            // impresa "TA" a secas no se entendía como el tipo de tarjeta.
+            $tipo === 'amarilla' ? etiqueta_falta_leve($deporte) : etiqueta_falta_grave($deporte),
         ];
         if ($conMultas) {
             $fila[] = $s !== null ? $monto : null;
