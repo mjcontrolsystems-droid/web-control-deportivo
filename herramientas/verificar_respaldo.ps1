@@ -88,7 +88,7 @@ try {
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $temporal)) {
         Write-Host ''
         Write-Host 'NO SE PUDO RESTAURAR ESTE RESPALDO.' -ForegroundColor Red
-        Write-Host 'El archivo esta dañado o incompleto. Corre respaldar_base.bat para'
+        Write-Host 'El archivo esta danado o incompleto. Corre respaldar_base.bat para'
         Write-Host 'generar uno nuevo, y revisa si los anteriores tambien fallan.'
         Write-Registro -Carpeta $carpetaRespaldos -Mensaje "VERIFICACION FALLIDA: $($info.Name) no se puede restaurar"
         Salir 1
@@ -161,7 +161,7 @@ if ($problemas.Count -gt 0) {
     Write-Host 'Si la liga ya tiene datos cargados, esto significa que el respaldo no'
     Write-Host 'sirve para restaurar. Revisa que DATABASE_URL en el .env apunte a la base'
     Write-Host 'correcta y genera uno nuevo.'
-    Write-Registro -Carpeta $carpetaRespaldos -Mensaje "VERIFICACION CON PROBLEMAS: $($info.Name) — $($problemas -join '; ')"
+    Write-Registro -Carpeta $carpetaRespaldos -Mensaje "VERIFICACION CON PROBLEMAS: $($info.Name) - $($problemas -join '; ')"
     Salir 1
 }
 
